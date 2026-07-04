@@ -6,6 +6,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password
 from app.main import app
+from app.models.document_verification import DocumentVerification
 from app.models.enums import EstadoAprobacion, Rol, TipoInstitucion, TipoUsuario
 from app.models.institution import Institution
 from app.models.invalidated_token import InvalidatedToken
@@ -33,7 +34,13 @@ async def _test_db():
     client = AsyncIOMotorClient(settings.mongodb_uri)
     await init_beanie(
         database=client[db_name],
-        document_models=[User, VerificationCode, Institution, InvalidatedToken],
+        document_models=[
+            User,
+            VerificationCode,
+            Institution,
+            InvalidatedToken,
+            DocumentVerification,
+        ],
     )
     yield
     await client.drop_database(db_name)
@@ -47,6 +54,7 @@ async def _clean_collections():
     await VerificationCode.find_all().delete()
     await Institution.find_all().delete()
     await InvalidatedToken.find_all().delete()
+    await DocumentVerification.find_all().delete()
 
 
 @pytest.fixture
@@ -77,6 +85,20 @@ async def institucion_test(admin_institucion_test: User) -> Institution:
     admin_institucion_test.institucion_id = institution.id
     await admin_institucion_test.save()
     return institution
+
+
+@pytest.fixture
+async def estudiante_test(institucion_test: Institution) -> User:
+    return await User(
+        nombres="Estudiante",
+        apellidos="Prueba",
+        correo="estudiante-test@test.edu.pe",
+        password_hash=hash_password("password123"),
+        tipo_usuario=TipoUsuario.UNIVERSITARIO,
+        rol=Rol.ESTUDIANTE,
+        institucion_id=institucion_test.id,
+        correo_verificado=True,
+    ).insert()
 
 
 @pytest.fixture

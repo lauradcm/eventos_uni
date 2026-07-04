@@ -84,3 +84,33 @@ export type ResetPasswordPayload = {
 export type MessageResponse = {
   detail: string;
 };
+
+export type UpdateProfilePayload = {
+  nombres?: string;
+  apellidos?: string;
+  carrera?: string | null;
+  ciclo_o_semestre?: string | null;
+  foto_perfil_url?: string | null;
+  expo_push_token?: string | null;
+};
+
+export type ChangePasswordPayload = {
+  password_actual: string;
+  password_nueva: string;
+};
+
+export type CreateUserPayload = {
+  nombres: string;
+  apellidos: string;
+  correo: string;
+  password: string;
+  rol: 'estudiante' | 'docente';
+  carrera?: string | null;
+  ciclo_o_semestre?: string | null;
+};
+
+export type ListUsersFilters = {
+  rol?: Rol;
+  estado_cuenta?: EstadoCuenta;
+  q?: string;
+};

@@ -61,3 +61,16 @@ class PermisoStaff(StrEnum):
     GESTIONAR_ASISTENCIA = "gestionar_asistencia"
     VER_REPORTES = "ver_reportes"
     GESTIONAR_USUARIOS = "gestionar_usuarios"
+
+
+class TipoDocumento(StrEnum):
+    CARNET_UNIVERSITARIO = "carnet_universitario"
+    DNI = "dni"
+
+
+class ResultadoVerificacion(StrEnum):
+    APROBADO_AUTOMATICO = "aprobado_automatico"
+    RECHAZADO_AUTOMATICO = "rechazado_automatico"
+    PENDIENTE_REVISION = "pendiente_revision"
+    APROBADO_MANUAL = "aprobado_manual"
+    RECHAZADO_MANUAL = "rechazado_manual"

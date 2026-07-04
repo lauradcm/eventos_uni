@@ -1,9 +1,4 @@
-"""Dependencias de autenticación/autorización de FastAPI.
-
-`require_permission` (validación del arreglo `permisos` de staff) se agrega
-cuando algún endpoint de Fase 4+ lo necesite (los de Fase 2 solo distinguen
-por `rol`, no por permiso puntual de staff).
-"""
+"""Dependencias de autenticación/autorización de FastAPI."""
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -11,7 +6,7 @@ from jose import JWTError
 
 from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_token
-from app.models.enums import EstadoCuenta, Rol
+from app.models.enums import EstadoCuenta, PermisoStaff, Rol
 from app.models.user import User
 
 _bearer_scheme = HTTPBearer(auto_error=False)
@@ -42,5 +37,24 @@ def require_role(*roles: Rol):
         if current_user.rol not in roles:
             raise ForbiddenError("No tienes permiso para realizar esta acción.")
         return current_user
+
+    return _dependency
+
+
+def require_institution_staff(permission: PermisoStaff | None = None):
+    """Exige `admin_institucion` (todos los permisos implícitos) o
+    `staff_institucion` con `permission` en su arreglo `permisos` (si se pide
+    uno). Ver api.md "Notas transversales": los endpoints de institución
+    validan tanto el rol como el arreglo `permisos` del staff.
+    """
+
+    async def _dependency(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.rol == Rol.ADMIN_INSTITUCION:
+            return current_user
+        if current_user.rol == Rol.STAFF_INSTITUCION and (
+            permission is None or permission.value in current_user.permisos
+        ):
+            return current_user
+        raise ForbiddenError("No tienes permiso para realizar esta acción.")
 
     return _dependency

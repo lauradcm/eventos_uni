@@ -1,6 +1,9 @@
 import type {
   AccessTokenResponse,
+  ChangePasswordPayload,
+  CreateUserPayload,
   ForgotPasswordPayload,
+  ListUsersFilters,
   LoginPayload,
   MessageResponse,
   RegisterPayload,
@@ -8,6 +11,7 @@ import type {
   ResendOtpPayload,
   ResetPasswordPayload,
   TokenResponse,
+  UpdateProfilePayload,
   UserPublic,
   VerifyEmailPayload,
 } from '../types/auth';
@@ -21,6 +25,13 @@ import type {
   UpdateInstitutionPayload,
   UpdateStaffPayload,
 } from '../types/institution';
+import type {
+  DocumentVerificationPendingItem,
+  DocumentVerificationPublic,
+  DocumentVerificationStatus,
+  RejectVerificationPayload,
+  TipoDocumento,
+} from '../types/documentVerification';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1';
 
@@ -66,6 +77,32 @@ async function apiFetch<T>(
     method: options.method ?? 'POST',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : undefined;
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      data?.detail ?? 'Ocurrió un error inesperado.',
+      data?.code ?? 'UNKNOWN_ERROR'
+    );
+  }
+
+  return data as T;
+}
+
+// Multipart: no fijar 'Content-Type' a mano — fetch/RN arman el boundary solos.
+async function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  accessToken: string
+): Promise<T> {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: formData,
   });
 
   const text = await response.text();
@@ -203,6 +240,106 @@ export function suspendInstitution(
 ): Promise<InstitutionMe> {
   return apiFetch<InstitutionMe>(`/institutions/${institutionId}/suspend`, {
     method: 'PATCH',
+    accessToken,
+  });
+}
+
+export function updateProfile(
+  payload: UpdateProfilePayload,
+  accessToken: string
+): Promise<UserPublic> {
+  return apiFetch<UserPublic>('/users/me', { method: 'PATCH', body: payload, accessToken });
+}
+
+export function changePassword(
+  payload: ChangePasswordPayload,
+  accessToken: string
+): Promise<void> {
+  return apiFetch<void>('/users/me/change-password', { body: payload, accessToken });
+}
+
+export function deleteAccount(accessToken: string): Promise<void> {
+  return apiFetch<void>('/users/me', { method: 'DELETE', accessToken });
+}
+
+export function createUser(payload: CreateUserPayload, accessToken: string): Promise<UserPublic> {
+  return apiFetch<UserPublic>('/users', { body: payload, accessToken });
+}
+
+export function listUsers(
+  filters: ListUsersFilters,
+  accessToken: string
+): Promise<UserPublic[]> {
+  const params = new URLSearchParams();
+  if (filters.rol) params.set('rol', filters.rol);
+  if (filters.estado_cuenta) params.set('estado_cuenta', filters.estado_cuenta);
+  if (filters.q) params.set('q', filters.q);
+  const qs = params.toString();
+  return apiFetch<UserPublic[]>(`/users${qs ? `?${qs}` : ''}`, { method: 'GET', accessToken });
+}
+
+export function suspendUser(userId: string, accessToken: string): Promise<UserPublic> {
+  return apiFetch<UserPublic>(`/users/${userId}/suspend`, { method: 'PATCH', accessToken });
+}
+
+export function submitDocumentVerification(
+  tipoDocumento: TipoDocumento,
+  photo: { uri: string; name: string; type: string },
+  accessToken: string
+): Promise<DocumentVerificationPublic> {
+  const formData = new FormData();
+  formData.append('tipo_documento', tipoDocumento);
+  // React Native's fetch acepta este shape de objeto para adjuntar un archivo
+  // por URI local sin leerlo a mano en JS.
+  formData.append('imagen', {
+    uri: photo.uri,
+    name: photo.name,
+    type: photo.type,
+  } as unknown as Blob);
+
+  return apiUpload<DocumentVerificationPublic>(
+    '/users/me/document-verification',
+    formData,
+    accessToken
+  );
+}
+
+export function getDocumentVerificationStatus(
+  accessToken: string
+): Promise<DocumentVerificationStatus> {
+  return apiFetch<DocumentVerificationStatus>('/users/me/document-verification/status', {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function listPendingVerifications(
+  accessToken: string
+): Promise<DocumentVerificationPendingItem[]> {
+  return apiFetch<DocumentVerificationPendingItem[]>('/verification/pending', {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function approveVerification(
+  verificationId: string,
+  accessToken: string
+): Promise<DocumentVerificationPublic> {
+  return apiFetch<DocumentVerificationPublic>(`/verification/${verificationId}/approve`, {
+    method: 'PATCH',
+    accessToken,
+  });
+}
+
+export function rejectVerification(
+  verificationId: string,
+  payload: RejectVerificationPayload,
+  accessToken: string
+): Promise<DocumentVerificationPublic> {
+  return apiFetch<DocumentVerificationPublic>(`/verification/${verificationId}/reject`, {
+    method: 'PATCH',
+    body: payload,
     accessToken,
   });
 }

@@ -38,6 +38,7 @@ async def init_db() -> None:
 
     from beanie import init_beanie
 
+    from app.models.document_verification import DocumentVerification
     from app.models.institution import Institution
     from app.models.invalidated_token import InvalidatedToken
     from app.models.user import User
@@ -46,7 +47,13 @@ async def init_db() -> None:
     settings = get_settings()
     await init_beanie(
         database=client[settings.mongodb_db_name],
-        document_models=[User, VerificationCode, Institution, InvalidatedToken],
+        document_models=[
+            User,
+            VerificationCode,
+            Institution,
+            InvalidatedToken,
+            DocumentVerification,
+        ],
     )
 
 

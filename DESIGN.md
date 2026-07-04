@@ -281,7 +281,8 @@ export const typography = {
   button: { fontFamily: 'Inter_600SemiBold', fontSize: 15, lineHeight: 20 },
 };
 ```
-asdsdasdsasadsasdasd12dsaasdsdasd65asdssdasdsadsadsa
-kasdasdsadsadsasdadsadsdssads4466fssssasdasdsadsa
+asdsdasdsasadsasdasd12dsaasdsdasd65asdssdasdsagg
+kasdasdsadsadsasdadsadsdssads4466fssssasdasasdas
+
 
 > Claude Code debe crear este archivo real en `mobile/theme/tokens.ts` durante el setup de Fase 0/4 de `roadmap.md`, y consumirlo desde todos los componentes en vez de hardcodear colores/tamaños.
