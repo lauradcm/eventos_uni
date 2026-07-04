@@ -7,11 +7,11 @@
 > **Estado real (actualizado a Fase 12):** las Fases 0-12 están **completadas**. Cada sección abajo indica qué se implementó exactamente y qué quedó como limitación conocida — ver también las "Discrepancias encontradas" en [`api/api.md`](api/api.md) y las "Notas de implementación" en [`architecture/database.md`](architecture/database.md).
 
 ## Fase 0 — Setup del proyecto ✅
-- Estructura de carpetas backend (`/backend`) y frontend (`/mobile`) según [`CLAUDE.md`](../CLAUDE.md).
+- Estructura de carpetas backend (`/backend`) y frontend (`/mobile`).
 - Conexión a MongoDB con Beanie, healthcheck endpoint (`GET /health`).
 - Proyecto Expo inicial corriendo con navegación básica (splash + login placeholder).
 - Configuración de variables de entorno (`.env.example` en ambos).
-- **Nota real:** el scaffold inicial se generó en Expo SDK 51 y se migró a **SDK 54** durante el desarrollo (ver gotchas en `CLAUDE.md`).
+- **Nota real:** el scaffold inicial se generó en Expo SDK 51 y se migró a **SDK 54** durante el desarrollo.
 
 ## Fase 1 — Autenticación y cuentas ✅
 - Modelos: `users`, `verification_codes` (`backend/app/models/user.py`, `verification_code.py`).
