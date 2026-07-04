@@ -2,7 +2,6 @@
 
 > [← Volver al índice de documentación](README.md)
 
-> Orden sugerido para ir pidiéndole a Claude Code que construya el proyecto. Cada fase asume que las anteriores ya están hechas y probadas.
 >
 > **Estado real (actualizado a Fase 12):** las Fases 0-12 están **completadas**. Cada sección abajo indica qué se implementó exactamente y qué quedó como limitación conocida — ver también las "Discrepancias encontradas" en [`api/api.md`](api/api.md) y las "Notas de implementación" en [`architecture/database.md`](architecture/database.md).
 
@@ -90,11 +89,3 @@
 - Documentación reorganizada en `/documentacion` con diagramas Mermaid (este mismo cambio).
 
 ---
-
-### Cómo usar este roadmap con Claude Code
-
-Al iniciar cada fase, un prompt efectivo sería algo como:
-
-> "Vamos a implementar la Fase 4 (Eventos) del roadmap. Usa `product/product.md` sección 6 y 7, y `architecture/database.md` sección 4 como referencia exacta. Crea el modelo, los schemas y los endpoints de `api/api.md` sección 4. No implementes nada de inscripciones todavía (eso es Fase 5)."
-
-Esto evita que el modelo mezcle fases o invente campos no documentados.
