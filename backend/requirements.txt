@@ -1,0 +1,26 @@
+fastapi
+uvicorn[standard]
+motor
+# beanie>=2.0 llama a un método (append_metadata) que Motor todavía no expone,
+# lo que rompe init_beanie en tiempo de ejecución (TypeError: MotorDatabase
+# object is not callable). Fijado a la última versión 1.x, compatible con Motor.
+beanie<2.0.0
+pydantic-settings
+passlib[bcrypt]
+# passlib 1.7.4 (última release, sin mantenimiento) se rompe con bcrypt>=4.1:
+# su propio self-test interno (`detect_wrap_bug`) pasa un secreto dummy de
+# >72 bytes, y bcrypt>=4.1 levanta ValueError ahí en vez de truncar como antes
+# (además, versiones nuevas ya no exponen `bcrypt.__about__`). Sin este pin,
+# `passlib[bcrypt]` instala el bcrypt más nuevo disponible y CUALQUIER hash de
+# password revienta en el primer request. Fijado a la última versión conocida
+# compatible.
+bcrypt==4.0.1
+python-jose[cryptography]
+python-multipart
+pytesseract
+Pillow
+httpx
+pytest
+pytest-asyncio
+ruff
+black
