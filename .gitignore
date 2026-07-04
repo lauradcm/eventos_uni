@@ -33,3 +33,11 @@ mobile/.env
 
 # --- OS / editor ---
 .DS_Store
+
+# --- Claude Code (config local del asistente, no forma parte del proyecto) ---
+# NOTA: esto solo controla qué se sube a GitHub. Claude Code sigue leyendo
+# CLAUDE.md del disco local en cada sesión igual que antes; no afecta el
+# funcionamiento del asistente, solo lo saca del historial de git.
+CLAUDE.md
+.claude/
+.agents/

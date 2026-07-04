@@ -1,57 +1,147 @@
-# UniEventos — Documentación del proyecto
+# UniEventos
 
-Este set de documentos está pensado para alimentar a **Claude Code** y desarrollar la app de forma ordenada, sin perder funcionalidades en el camino.
+App móvil que centraliza la publicación, descubrimiento, inscripción y control de asistencia a eventos académicos y estudiantiles (conferencias, seminarios, talleres, hackathons, reuniones de ramas estudiantiles, eventos interuniversitarios). Backend en **FastAPI + MongoDB Atlas**, frontend en **Expo / React Native**.
 
-| Archivo | Contenido | Cuándo consultarlo |
-|---|---|---|
-| `product.md` | Visión, actores, casos de uso, módulos, vistas, reglas de negocio, flujos | Antes de implementar cualquier funcionalidad nueva |
-| `database.md` | Modelo de datos MongoDB completo (colecciones, campos, índices, relaciones) | Al crear/modificar modelos o schemas |
-| `api.md` | Contrato de endpoints REST por módulo | Al crear/modificar endpoints |
-| `CLAUDE.md` | Stack técnico, estructura de carpetas, convenciones, variables de entorno | Al configurar el proyecto o tomar decisiones de arquitectura |
-| `roadmap.md` | Orden de implementación por fases + ejemplo de prompt por fase | Al decidir qué pedirle a Claude Code a continuación |
-
-**Pendiente (a propósito, fuera de este set):** `design.md` con el diseño visual (UI/UX, paleta, tipografía, componentes) — se hará en una etapa posterior.
-
-## Cómo empezar
-
-1. Copia estos 5 archivos a la raíz de tu repositorio.
-2. Pide a Claude Code que empiece por la **Fase 0** de `roadmap.md`.
-3. Avanza fase por fase, citando explícitamente qué sección de `product.md`/`database.md`/`api.md` aplica en cada prompt (hay un ejemplo al final de `roadmap.md`).
+**Autora:** Laura Dayesari Carranza Marín — código **202211310**
 
 ---
 
-## Cómo correr el proyecto (Fase 0 — scaffold)
+## Estado del proyecto
 
-Este repo está pensado para trabajarse en un **GitHub Codespace**. El `.devcontainer/` instala Python 3.12 + Node 20 y corre `postCreateCommand` automáticamente al crear/reconstruir el Codespace: crea el venv de `backend/`, instala dependencias de `backend/` y `mobile/` con pip/npm, e instala `concurrently` en la raíz. También copia `backend/.env.example` → `backend/.env` y `mobile/.env.example` → `mobile/.env` **solo si todavía no existen** (para no pisar credenciales reales ya configuradas).
+**MVP funcionalmente completo — Fases 0 a 12 implementadas.** Autenticación y verificación de identidad, gestión de instituciones, eventos con mapa/geolocalización, inscripciones con cupo/lista de espera bajo concurrencia real, pagos simulados, código de asistencia, reseñas, notificaciones push, compartir por deep link, reportes y moderación.
 
-La base de datos es **MongoDB Atlas** (no hay Mongo local ni contenedor). Después del primer build del Codespace:
+Ver el detalle fase por fase, las limitaciones conocidas y los mocks activos a propósito en **[`documentacion/roadmap.md`](documentacion/roadmap.md)**.
 
-1. Abre `backend/.env` y pega tu `MONGODB_URI` real de Atlas (`mongodb+srv://...`). Este archivo no se sube a git.
-2. Corre:
-   ```bash
-   ./scripts/dev.sh
-   # o, equivalente:
-   npm run dev
-   ```
-   Esto levanta backend (`uvicorn`, puerto 8000) y frontend (`expo start`, puerto 8081) en paralelo con logs diferenciados (`BACKEND` / `MOBILE`).
-3. Verifica `GET http://localhost:8000/health` → debe responder `{"status":"ok","db":"connected",...}` una vez que el `MONGODB_URI` es válido.
+## Documentación
 
-### Configuración necesaria en MongoDB Atlas
+Toda la documentación funcional y técnica del proyecto — con diagramas Mermaid de arquitectura, modelo de datos, reglas de negocio y flujos de la API — vive en **[`documentacion/`](documentacion/README.md)**. Empieza por ahí si quieres entender qué hace la app y cómo está construida.
+
+| | |
+|---|---|
+| 🎯 [Producto](documentacion/product/product.md) | Visión, actores, casos de uso, reglas de negocio |
+| 🏗️ [Arquitectura](documentacion/architecture/architecture.md) | Componentes, decisiones técnicas, flujo de autenticación |
+| 🗄️ [Modelo de datos](documentacion/architecture/database.md) | Colecciones MongoDB, diagrama ER, índices |
+| 🔌 [API](documentacion/api/api.md) | Contrato de los 37 endpoints REST |
+| 🎨 [Diseño](documentacion/design/design.md) | Paleta, temas, tipografía, componentes |
+| 🗺️ [Roadmap](documentacion/roadmap.md) | Historial de fases y estado real de cada una |
+
+## Stack técnico
+
+| Capa | Tecnología |
+|---|---|
+| Backend | FastAPI (Python 3.12), Beanie (ODM async sobre Pydantic v2), Motor |
+| Base de datos | MongoDB Atlas |
+| Auth | JWT (access + refresh) |
+| Frontend móvil | Expo SDK 54 / React Native, `expo-router` |
+| Notificaciones | Expo Push API |
+| Gestión de estado | Zustand + TanStack Query |
+
+Convenciones de código, estructura de carpetas y gotchas conocidos del stack están en **[`CLAUDE.md`](CLAUDE.md)**.
+
+---
+
+## Guía de usuario
+
+### 1. Primer arranque del Codespace
+
+Este repo está pensado para trabajarse en un **GitHub Codespace**. El `.devcontainer/` instala Python 3.12 + Node 20 y corre `postCreateCommand` automáticamente al crear/reconstruir el Codespace: crea el venv de `backend/`, instala dependencias de `backend/` y `mobile/`, e instala `concurrently` en la raíz. También copia `backend/.env.example` → `backend/.env` y `mobile/.env.example` → `mobile/.env` **solo si todavía no existen** (no pisa credenciales que ya hayas configurado).
+
+La base de datos es **MongoDB Atlas** (no hay Mongo local ni contenedor). Configuración necesaria una sola vez:
 
 - Crea un cluster (el free tier M0 alcanza para desarrollo).
 - Crea un usuario de base de datos (Database Access) con permisos de lectura/escritura.
 - En **Network Access**, la IP de un Codespace es dinámica y cambia en cada rebuild — en desarrollo agrega `0.0.0.0/0` (permitir cualquier IP). No usar esto en producción.
 - Copia el connection string desde "Connect → Drivers" y pégalo como `MONGODB_URI` en `backend/.env`.
 
+Después del primer build del Codespace:
+
+1. Abre `backend/.env` y pega tu `MONGODB_URI` real de Atlas (`mongodb+srv://...`). Este archivo no se sube a git.
+2. (Opcional pero recomendado) Siembra datos de prueba — ver sección 4 más abajo.
+3. Levanta todo con un solo comando (ver sección 2).
+
+### 2. Levantar el backend
+
+**Opción recomendada — junto con el frontend, un solo comando:**
+```bash
+npm run dev
+# equivalente a: ./scripts/dev.sh
+```
+Esto levanta backend (`uvicorn`, puerto 8000) y frontend (`expo start`, puerto 8081) en paralelo con logs diferenciados (`BACKEND` / `MOBILE`), y dentro de un Codespace además marca esos dos puertos como públicos automáticamente (`scripts/make-port-public.sh`, vía `gh` CLI).
+
+**Opción manual — solo el backend:**
+```bash
+cd backend
+.venv/bin/python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Verifica que responde: `GET http://localhost:8000/health` → debe responder `{"status":"ok","db":"connected","environment":"development"}` una vez que el `MONGODB_URI` es válido. La documentación interactiva (Swagger) queda disponible en `http://localhost:8000/docs`.
+
+### 3. Levantar el frontend (Expo)
+
+**Opción manual — solo el frontend** (si el backend ya está corriendo aparte):
+```bash
+cd mobile
+npx expo start
+```
+Escanea el QR con la app **Expo Go** (debe ser la versión correspondiente a **Expo SDK 54** — Expo Go no tiene compatibilidad entre SDKs distintos) o presiona `w` para abrirlo en el navegador.
+
+**Con `--tunnel` (recomendado si el QR normal no conecta):** dentro de un Codespace, el celular necesita alcanzar tanto el bundler de Metro (puerto 8081) como el backend (puerto 8000) — normalmente `npm run dev` ya los marca como públicos automáticamente, pero si tu celular está en una red que bloquea el dominio `*.app.github.dev` (redes corporativas/universitarias suelen hacerlo), usa el túnel de Expo en su lugar:
+```bash
+cd mobile
+npx expo start --tunnel
+```
+Esto usa `@expo/ngrok` (ya incluido como devDependency, no hace falta instalar nada) para exponer Metro por una URL pública de ngrok, evitando depender del forwarding de puertos de Codespaces para el bundler. El backend (`EXPO_PUBLIC_API_BASE_URL` en `mobile/.env`) sigue apuntando a la URL pública del Codespace — asegúrate de que el puerto **8000** esté en "Public" (pestaña *Ports* de VS Code → clic derecho sobre 8000 → *Port Visibility* → *Public*; `npm run dev` ya lo hace solo, pero si corriste el frontend por separado con `--tunnel` puede que necesites confirmarlo a mano).
+
+> **Nota:** cualquier cambio a variables `EXPO_PUBLIC_*` en `mobile/.env` requiere limpiar la caché de Metro (`expo start -c`) para que tomen efecto — `npm run dev` ya lo hace por vos.
+
+### 4. Sembrar datos de prueba (usuarios, institución, eventos)
+
+Desde `backend/`, con el venv activo y `MONGODB_URI` configurado:
+```bash
+cd backend
+.venv/bin/python scripts/seed_all.py
+```
+Este script corre en orden, de forma **idempotente** (se puede ejecutar varias veces sin duplicar nada), todos los seeds del proyecto: institución + super_admin (`seed.py`), staff/estudiantes/usuario público (`seed_identity.py`), eventos e inscripciones (`seed_events.py`), asistencia/reseñas/notificaciones (`seed_engagement.py`), y reportes de abuso de prueba. Al terminar deja sembrados en tu Atlas: 1 institución aprobada, 8 usuarios (tabla completa abajo), 6 eventos publicados, inscripciones con cupo lleno/lista de espera, un código de asistencia canjeado, 3 reseñas y varias notificaciones reales.
+
+### 5. Usuarios y administradores de prueba
+
+Todos pertenecen a la institución **"Universidad de Prueba (seed Fase 1)"** (dominio `test.edu.pe`, `estado_aprobacion=aprobado`) salvo el usuario público y el super_admin.
+
+| Correo | Contraseña | Rol | Notas |
+|---|---|---|---|
+| `super-admin@unieventos.app` | `SuperAdmin123!` | `super_admin` | Aprobar instituciones, métricas globales, moderación de reportes de abuso |
+| `admin@test.edu.pe` | `AdminInstitucion123!` | `admin_institucion` | Crear/publicar/cancelar eventos, gestionar staff y usuarios, ver reportes |
+| `staff@test.edu.pe` | `password123` | `staff_institucion` | Permisos limitados: `gestionar_asistencia`, `ver_reportes` (no gestiona usuarios ni configuración) |
+| `maria.lopez@test.edu.pe` | `password123` | `estudiante` | Documento **verificado** — puede inscribirse a eventos que lo requieran |
+| `jorge.ramirez@test.edu.pe` | `password123` | `estudiante` | Documento **verificado** |
+| `karla.mendoza@test.edu.pe` | `password123` | `estudiante` | Documento **pendiente_revision** — para probar la cola de verificación manual y el bloqueo de inscripción a eventos que requieren documento verificado |
+| `diego.torres.publico@gmail.com` | `password123` | `estudiante` (`tipo_usuario=publico`) | Correo no institucional — solo ve eventos públicos |
+| `luis.fernandez@test.edu.pe` | `password123` | `estudiante` | Sembrado por `seed_engagement.py`, documento aprobado automáticamente (para ver la notificación de resultado de verificación) |
+
+> ⚠️ Estas credenciales son **solo para desarrollo/demo** contra tu propio Atlas de prueba — nunca uses `SuperAdmin123!`/`AdminInstitucion123!`/`password123` en un entorno real.
+
+### 6. Comandos útiles
+
+```bash
+# Tests backend
+cd backend && .venv/bin/pytest
+
+# Lint/format backend
+cd backend && .venv/bin/ruff check app tests && .venv/bin/black --check app tests
+
+# Mobile
+cd mobile && npm run lint
+cd mobile && npm test
+```
+
 ### Variables de entorno pendientes de completar manualmente
 
-Ninguna es obligatoria para el scaffold de Fase 0 (todo lo demás tiene default o modo mock), pero se van a necesitar a partir de fases posteriores según `CLAUDE.md` sección 4:
+Ninguna es obligatoria para levantar el proyecto (todo lo demás tiene default o modo mock — ver [`documentacion/roadmap.md`](documentacion/roadmap.md) para el detalle de qué sigue en modo mock a propósito):
 
-- `backend/.env`: `JWT_SECRET_KEY` (cambiar el valor de desarrollo antes de cualquier uso real), `EMAIL_PROVIDER_API_KEY` (Fase 1, envío de OTP), `STORAGE_BUCKET`/`STORAGE_PROVIDER` (cuando se use S3/Cloudinary en vez de `local`), `EXPO_ACCESS_TOKEN` (Fase 9, push notifications).
-- `mobile/.env`: `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (Fase 4, mapa de eventos).
+- `backend/.env`: `JWT_SECRET_KEY` (cambiar el valor de desarrollo antes de cualquier uso real), `EMAIL_PROVIDER_API_KEY` (envío real de OTP), `STORAGE_BUCKET`/`STORAGE_PROVIDER` (para usar S3/Cloudinary en vez de `local`), `EXPO_ACCESS_TOKEN` (push notifications reales).
+- `mobile/.env`: `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (mapa de eventos).
 
 ### Lo que no se puede automatizar 100% dentro del Codespace
 
-- **Probar en el celular con Expo Go:** el proyecto usa **Expo SDK 54** — instala la versión de Expo Go correspondiente a SDK 54 en tu celular (Expo Go solo soporta la versión de SDK que coincide con la app; no hay compatibilidad hacia atrás/adelante entre SDKs). Luego hay que escanear el QR que imprime `expo start` en la terminal, o abrir el link manualmente — no hay forma de automatizar ese paso.
-- **Puerto de Expo en "Public":** si quieres abrir la app desde tu celular (fuera del navegador embebido del Codespace), en la pestaña "Ports" de VS Code/Codespaces cambia la visibilidad del puerto 8081 (y 19000-19002 si Expo los usa) de "Private" a "Public"; si no, Expo Go no podrá conectarse al Metro bundler.
+- **Probar en el celular con Expo Go:** instala la versión de Expo Go correspondiente a **SDK 54**, luego escanea el QR (o usa `--tunnel`, sección 3).
 - **iOS nativo:** `npm run ios` requiere macOS — dentro del Codespace (Linux) solo están disponibles Android (emulador/dispositivo vía Expo Go), web, y Expo Go en iOS/Android reales.

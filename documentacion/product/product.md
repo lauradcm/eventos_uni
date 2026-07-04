@@ -1,7 +1,10 @@
-# PRODUCT.md — UniEventos
+# Producto — UniEventos
 
-> Nombre tentativo del proyecto: **UniEventos** (cámbialo libremente; se usa como referencia en todo el proyecto).
-> Este documento es la **fuente de verdad funcional**. `database.md` traduce esto a modelo de datos, `claude.md` traduce esto a stack/arquitectura, `api.md` traduce esto a endpoints.
+> [← Volver al índice de documentación](../README.md)
+
+> **UniEventos**. Este documento es la **fuente de verdad funcional**. [`architecture/database.md`](../architecture/database.md) traduce esto a modelo de datos, [`architecture/architecture.md`](../architecture/architecture.md) traduce esto a stack/arquitectura, [`api/api.md`](../api/api.md) traduce esto a endpoints. Las 12 reglas de negocio de la sección 7 viven en detalle en [`business-rules.md`](business-rules.md), con diagramas de flujo de la lógica real implementada.
+>
+> **Estado real:** las Fases 0-12 de [`../roadmap.md`](../roadmap.md) están implementadas. Esta versión del documento incluye notas "Estado real" allí donde el código implementado se desvió de lo planeado originalmente aquí.
 
 ---
 
@@ -27,7 +30,7 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 | **Admin de institución** | Cuenta institucional | Representante de la institución. Configura dominio de correo institucional, gestiona staff, crea/edita/cancela eventos, gestiona asistencia, registra usuarios manualmente, ve reportes globales de su institución. |
 | **Super Admin de plataforma** | Cuenta interna (UniEventos) | Aprueba/rechaza solicitudes de registro de instituciones, modera reportes de abuso, tiene visibilidad global de métricas. No gestiona eventos de terceros. |
 
-**Nota de diseño:** Staff y Admin de institución son ambos `usuarios` con `institucion_id` asignado y un campo de `rol` + `permisos`; no son colecciones separadas (ver `database.md`).
+**Nota de diseño:** Staff y Admin de institución son ambos `usuarios` con `institucion_id` asignado y un campo de `rol` + `permisos`; no son colecciones separadas (ver [`architecture/database.md`](../architecture/database.md)).
 
 ---
 
@@ -36,7 +39,7 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 ### 3.1 Incluido en el MVP
 - Registro/login de usuarios (público y universitario) e instituciones.
 - Verificación de correo institucional por dominio + OTP.
-- Verificación de identidad por documento (OCR + comparación de nombre) — puede implementarse en fase 1 como flujo **simulado/mock** (ver sección 8.3) y en fase 2 con OCR real.
+- Verificación de identidad por documento (OCR + comparación de nombre) — puede implementarse en fase 1 como flujo **simulado/mock** (ver sección 8.3) y en fase 2 con OCR real. **Estado real:** el mock (`OCR_MODE=mock`, fuzzy-match por texto) sigue siendo el modo activo por defecto; el OCR real con Tesseract está implementado en código pero nunca se activó (`OCR_MODE=tesseract` no se ha probado en la práctica).
 - CRUD de eventos con todos los campos configurables.
 - Mapa de eventos por ciudad/universidad.
 - Inscripción a eventos, cupos, lista de espera.
@@ -108,6 +111,11 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 | CU-42 | Ver métricas globales | Número de instituciones activas, eventos totales, usuarios activos, etc. |
 | CU-43 | Gestionar reportes de abuso | Ej. reseñas ofensivas, eventos fraudulentos reportados por usuarios. |
 
+> **Notas de estado real (casos de uso que se implementaron con alcance reducido):**
+> - **CU-28** ("exportable; búsqueda por nombre"): la vista de asistentes implementó los tabs (Todos/Asistieron/No asistieron/En espera) pero **no** tiene exportación a CSV/PDF ni una caja de búsqueda por nombre.
+> - **CU-31** ("reportes de evento **e institución**"): solo existe `GET /events/{id}/report` (por evento). El "reporte de institución" se arma en el frontend agregando los reportes de todos los eventos de la agenda — no hay un endpoint de backend dedicado.
+> - **CU-33** ("eliminar institución (soft-delete)"): no implementado. Solo existe `suspender` institución (`estado_aprobacion=suspendido`).
+
 ---
 
 ## 5. Módulos funcionales
@@ -122,15 +130,15 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 4. **Gestión de Eventos**
    - CRUD, estados de ciclo de vida, formulario de asistencia personalizado, duplicado, categorías/tags.
 5. **Descubrimiento**
-   - Mapa geolocalizado, buscador, filtros, feed de eventos recomendados (por universidad del usuario + intereses).
+   - Mapa geolocalizado, buscador, filtros. *Estado real:* el "feed recomendado" es una lista filtrable/cronológica (categoría, ciudad, modalidad, pagado/gratis, texto libre) — no hay un algoritmo de recomendación por universidad/intereses.
 6. **Inscripciones**
    - Registro a evento, cupos, lista de espera, cancelación, checkout simulado para eventos pagados.
 7. **Asistencia**
    - Código temporal, ingreso de código por el usuario, marcado manual por staff, estado final (asistió/no asistió/cancelado).
 8. **Calendario personal**
-   - Vista de eventos inscritos + recordatorios.
+   - Vista de eventos inscritos. *Estado real:* sin recordatorios automáticos (ver regla #11 en [`business-rules.md`](business-rules.md)).
 9. **Reseñas y calificaciones**
-   - Solo post-asistencia, agregación de rating promedio por evento/institución.
+   - Solo post-asistencia, agregación de rating promedio **por evento**. *Estado real:* no hay agregación a nivel de institución.
 10. **Notificaciones**
     - Push (Expo) + centro de notificaciones in-app.
 11. **Compartir**
@@ -193,24 +201,20 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 
 ## 7. Reglas de negocio clave
 
-1. **Clasificación automática por dominio de correo:** al registrarse, el backend compara el dominio del correo contra la lista de dominios institucionales activos. Si coincide → `tipo_usuario = universitario`, se asocia `institucion_id` y se exige verificación OTP a ese correo. Si no coincide con ninguno → `tipo_usuario = publico`.
-2. **Un usuario universitario solo puede pertenecer a una institución a la vez** (MVP). Cambiar de institución requiere revalidar correo y documento.
-3. **Visibilidad de eventos:**
-   - `publico`: visible e inscribible por cualquier usuario.
-   - `privado`: visible e inscribible solo por usuarios cuyo `institucion_id` coincide con el del evento.
-4. **Verificación de documento no bloquea el uso básico de la app**, pero sí puede ser requisito obligatorio para inscribirse a ciertos eventos que la institución marque como "requiere verificación" (ej. hackathons con certificado).
-5. **Cupo y lista de espera:** si `inscritos_actuales >= cupo_maximo`, el usuario puede unirse a lista de espera (`estado = en_espera`). Al liberarse un cupo (cancelación), se promueve automáticamente al primero en espera y se le notifica.
-6. **Código de asistencia:**
-   - Solo válido dentro de la ventana `[fecha_hora_inicio_validez, fecha_hora_fin_validez]` definida por la institución al activarlo.
-   - Solo lo puede canjear un usuario que ya tenga una inscripción previa a ese evento (`estado_inscripcion != cancelado`).
-   - Un mismo código no puede reutilizarse para marcar asistencia dos veces por el mismo usuario.
-   - La institución puede regenerar el código en cualquier momento (invalida el anterior).
-7. **Asistencia manual** siempre disponible como respaldo/corrección, y queda registrada con `metodo_validacion = manual` y el `staff_id` que la marcó (auditoría).
-8. **Reseñas:** solo puede reseñar un usuario con `estado_asistencia = asistio` en ese evento, y solo una reseña por usuario por evento (editable hasta X días después, configurable).
-9. **Eventos pagados (simulados):** el flujo de checkout no cobra dinero real; simplemente registra una "orden" simulada con estado `pagado_simulado` y desbloquea la confirmación de inscripción. Debe quedar claramente indicado en el modelo que es simulado, para facilitar reemplazo futuro por pasarela real.
-10. **Aprobación de instituciones:** una institución no puede crear eventos hasta que `estado_aprobacion = aprobado` por el Super Admin.
-11. **Notificaciones obligatorias (push):** cambio de fecha/lugar/cancelación de un evento en el que el usuario está inscrito; apertura de código de asistencia (a inscritos del evento); resultado de verificación de documento; recordatorio configurable antes del evento (ej. 1 día y 1 hora antes).
-12. **Soft delete:** ningún registro se borra físicamente por defecto (usuarios, eventos, instituciones); se marca `activo = false` / `estado = eliminado` para preservar historial de asistencia y reseñas.
+> Las 12 reglas de negocio se movieron a un documento dedicado con diagramas de flujo de la lógica real: **[`business-rules.md`](business-rules.md)**. Resumen de una línea por regla:
+>
+> 1. Clasificación automática por dominio de correo.
+> 2. Un usuario universitario pertenece a una sola institución a la vez.
+> 3. Visibilidad de eventos (`publico`/`privado`).
+> 4. Verificación de documento no bloquea el uso básico, pero sí ciertos eventos.
+> 5. Cupo y lista de espera, con promoción automática.
+> 6. Código de asistencia (ventana de validez, no reutilizable, regenerable).
+> 7. Asistencia manual con auditoría.
+> 8. Reseñas solo post-asistencia, una por usuario/evento, editable por ventana de tiempo.
+> 9. Eventos pagados (simulados).
+> 10. Aprobación de instituciones antes de poder crear eventos.
+> 11. Notificaciones obligatorias (push).
+> 12. Soft delete en todas las colecciones de negocio.
 
 ---
 
@@ -221,9 +225,9 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 2. Backend detecta dominio del correo → si coincide con institución aprobada, marca como universitario y dispara OTP al correo.
 3. Usuario ingresa OTP → `correo_verificado = true`.
 4. App solicita escanear documento (carné/DNI) con la cámara.
-5. Backend (u OCR on-device) extrae texto, compara nombre/apellido contra lo registrado.
-   - Coincidencia suficiente → `documento_verificado = true`, cuenta queda completamente activa.
-   - Coincidencia insuficiente → cuenta queda `documento_verificado = pendiente_revision`, se notifica al Admin de institución para revisión manual, y el usuario puede seguir usando funciones básicas mientras espera.
+5. Backend extrae texto (OCR mock o Tesseract, ver sección 3.1), compara nombre/apellido contra lo registrado.
+   - Coincidencia suficiente → `documento_verificado = verificado`, cuenta queda completamente activa, **y se envía notificación push al usuario** (regla #11).
+   - Coincidencia insuficiente → cuenta queda `documento_verificado = pendiente_revision`, y el usuario puede seguir usando funciones básicas mientras espera. *Estado real:* **no** se envía ninguna notificación al Admin de institución en este paso — el admin descubre los pendientes visitando la cola (`GET /verification/pending`), no hay push activo que le avise.
 6. Usuario completa perfil (carrera, ciclo, foto opcional) y ya puede ver eventos privados de su institución.
 
 ### 8.2 Creación y publicación de evento
@@ -242,7 +246,7 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 ### 8.4 Reseña
 1. Finalizado el evento, a los usuarios con `estado_asistencia = asistio` se les habilita el botón "Calificar" en su historial.
 2. Envían calificación (1-5) + comentario opcional.
-3. Se recalcula el promedio del evento y de la institución.
+3. Se recalcula el promedio **del evento** (`calificacion_promedio`/`total_resenas`). *Estado real:* no existe agregación a nivel de institución — `institutions` no tiene ningún campo de rating.
 
 ---
 
@@ -258,9 +262,9 @@ El diferenciador clave frente a un simple "calendario de eventos" es el **contro
 
 ---
 
-## 10. Preguntas abiertas / decisiones pendientes (a resolver antes o durante el desarrollo)
+## 10. Preguntas abiertas / decisiones pendientes — resueltas durante la implementación
 
-- ¿El código de asistencia es el mismo para todos los inscritos, o se genera uno único por persona (más seguro pero más complejo)? *(Este documento asume código único compartido por evento, más simple para el MVP.)*
-- ¿Se permite que un usuario universitario también vea/inscriba eventos públicos simultáneamente? *(Sí, asumido por defecto.)*
-- ¿Cuántos días después del evento se puede seguir dejando/editando una reseña? *(Sugerido: 15 días, configurable.)*
-- ¿La app soporta múltiples idiomas? *(Fuera de alcance del MVP; se asume español.)*
+- ¿El código de asistencia es el mismo para todos los inscritos, o se genera uno único por persona? → **Resuelto: código único compartido por evento** (`backend/app/services/attendance_service.py`), como asumía este documento.
+- ¿Se permite que un usuario universitario también vea/inscriba eventos públicos simultáneamente? → **Sí**, sin restricción adicional.
+- ¿Cuántos días después del evento se puede seguir dejando/editando una reseña? → **Resuelto: 15 días**, como una única constante configurable (`DIAS_VENTANA_EDICION` en `backend/app/services/review_service.py`).
+- ¿La app soporta múltiples idiomas? → **No**, fuera de alcance del MVP; toda la UI y los mensajes de error están en español.

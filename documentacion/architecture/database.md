@@ -1,7 +1,11 @@
-# DATABASE.md — UniEventos
+# Modelo de datos — UniEventos
 
-> Motor: **MongoDB**. Acceso desde FastAPI vía **Motor** (driver async) + **Beanie** (ODM sobre Pydantic) — ver justificación en `claude.md`.
-> Convenciones: `snake_case`, todas las colecciones tienen `created_at`, `updated_at`. Los `_id` son `ObjectId` salvo que se indique lo contrario. Nada se borra físicamente (soft delete vía campo `estado`/`activo`).
+> [← Volver al índice de documentación](../README.md)
+
+> Motor: **MongoDB Atlas**. Acceso desde FastAPI vía **Motor** (driver async) + **Beanie** (ODM sobre Pydantic) — ver justificación de estas elecciones en [`architecture.md`](architecture.md).
+> Convenciones: `snake_case`, todas las colecciones tienen `created_at` (y casi todas `updated_at`). Los `_id` son `ObjectId` salvo que se indique lo contrario. Nada se borra físicamente por defecto (soft delete vía campo `estado`/`activo`) — únicas excepciones: `verification_codes` y `attendance_redeem_attempts`, que usan TTL index por ser datos transitorios de seguridad.
+>
+> **Este documento refleja el modelo tal como quedó implementado en `backend/app/models/`** (verificado archivo por archivo), no solo la especificación original. Toda divergencia encontrada entre el plan y el código real está documentada explícitamente en la sección 15 ("Notas de implementación"), en vez de silenciarse.
 
 ---
 
@@ -11,10 +15,11 @@
 erDiagram
     INSTITUTIONS ||--o{ USERS : "emplea/matricula (institucion_id)"
     INSTITUTIONS ||--o{ EVENTS : "organiza"
-    INSTITUTIONS ||--o{ INSTITUTION_DOMAINS : "configura"
     USERS ||--o{ REGISTRATIONS : "se inscribe"
     EVENTS ||--o{ REGISTRATIONS : "recibe"
     EVENTS ||--o{ ATTENDANCE_CODES : "activa"
+    EVENTS ||--o{ ATTENDANCE_REDEEM_ATTEMPTS : "rate-limit de canje"
+    USERS ||--o{ ATTENDANCE_REDEEM_ATTEMPTS : "intenta canjear"
     REGISTRATIONS ||--o| REVIEWS : "habilita"
     REGISTRATIONS ||--o| PAYMENTS_SIMULATED : "genera (si pagado)"
     USERS ||--o{ REVIEWS : "escribe"
@@ -22,9 +27,11 @@ erDiagram
     USERS ||--o{ VERIFICATION_CODES : "solicita"
     USERS ||--o| DOCUMENT_VERIFICATIONS : "presenta"
     EVENTS ||--o{ REVIEWS : "recibe"
+    USERS ||--o{ ABUSE_REPORTS : "reporta / es reportado"
 ```
 
-Nota: en MongoDB estas "relaciones" son referencias por `ObjectId` (no FKs reales); se listan explícitamente en cada colección qué campo referencia a qué.
+Nota: en MongoDB estas "relaciones" son referencias por `ObjectId` (no FKs reales); se listan explícitamente en cada colección qué campo referencia a qué. `ABUSE_REPORTS.entidad_id` es **polimórfico** (puede apuntar a `events`, `reviews`, `users` o `institutions` según `tipo_entidad_reportada`) y no se puede expresar como una única relación tipada en este diagrama — ver sección 12.
+> **`invalidated_tokens`** (sección 8.1) no aparece en este diagrama: no tiene ninguna relación con otra colección (ni siquiera guarda `usuario_id`), es puramente un registro de JWT `jti` invalidados — ver esa sección para el porqué.
 
 ---
 
@@ -138,18 +145,21 @@ Usuarios finales **y** también Admin/Staff de institución (diferenciados por `
   "motivo_cancelacion": "string | null",
   "calificacion_promedio": "float",        // desnormalizado, recalculado al crear reseñas
   "total_resenas": "int",
+  "ubicacion_geo": "GeoJSON Point | null",  // ⚠️ NO estaba en la spec original — ver nota abajo
   "created_at": "datetime",
   "updated_at": "datetime"
 }
 ```
+
+> ⚠️ **Campo `ubicacion_geo` (derivado, no en la especificación original):** el índice `2dsphere` requiere GeoJSON válido (`{"type": "Point", "coordinates": [lng, lat]}`), y `ubicacion.coordenadas` tal como está especificado arriba es un objeto simple `{lat, lng}` — un `2dsphere` no se puede construir directamente sobre esa forma. `backend/app/services/event_service.py::_sync_ubicacion_geo` mantiene este campo sincronizado automáticamente a partir de `ubicacion.coordenadas` en cada create/update. El resto del código (y la API pública, `EventPublic`) solo conoce `ubicacion.coordenadas` — `ubicacion_geo` es un detalle interno de indexación.
 
 **Índices:**
 - `institucion_id`
 - `visibilidad`
 - `estado`
 - `categoria`
-- geoespacial `2dsphere` sobre `ubicacion.coordenadas` (para búsquedas por mapa/cercanía)
 - `fecha_hora_inicio` (para orden cronológico y agenda)
+- geoespacial `2dsphere` sobre **`ubicacion_geo`** (no sobre `ubicacion.coordenadas` directamente — ver nota arriba)
 
 **Relaciones:**
 - `institucion_id` → `institutions._id`
@@ -176,13 +186,16 @@ Usuarios finales **y** también Admin/Staff de institución (diferenciados por `
   "pago_id": "ObjectId | null",             // referencia a payments_simulated._id
   "fecha_registro": "datetime",
   "fecha_cancelacion": "datetime | null",
+  "activa": "bool",                         // ⚠️ NO estaba en la spec original — ver nota abajo
   "created_at": "datetime",
   "updated_at": "datetime"
 }
 ```
 
+> ⚠️ **Campo `activa` (derivado, no en la especificación original):** la intención de "un usuario solo puede tener una inscripción **activa** por evento" no se puede expresar con un índice único simple — eso bloquearía para siempre volver a inscribirse después de cancelar (Mongo rechazaría un segundo documento con el mismo par `(usuario_id, evento_id)`, sin importar su estado). La solución requiere un índice único **parcial**, pero `partialFilterExpression` de MongoDB solo soporta expresiones de **igualdad** (además de `$exists`/`$gt`/`$gte`/`$lt`/`$lte`/`$type`) — no `$ne`/`$in`/`$or`. Por eso no se puede filtrar directamente por `estado_inscripcion != cancelado`; en cambio, `backend/app/services/registration_service.py` mantiene `activa=true` mientras `estado_inscripcion` sea `confirmado`/`en_espera`, y lo pone en `false` al cancelar.
+
 **Índices:**
-- compuesto único `(usuario_id, evento_id)` — un usuario solo puede tener una inscripción activa por evento
+- compuesto único **parcial** `(usuario_id, evento_id)` con `partialFilterExpression: {"activa": true}` — no un unique simple (ver nota arriba)
 - `evento_id` (para listar inscritos)
 - `usuario_id` (para calendario personal)
 - `estado_asistencia`
@@ -221,6 +234,32 @@ Usuarios finales **y** también Admin/Staff de institución (diferenciados por `
 - `activado_por` → `users._id`
 
 **Regla:** al generar un nuevo código para el mismo evento, el anterior se marca `activo = false` (no se borra, queda como histórico/auditoría).
+
+**Implementado tal cual:** el índice TTL se dejó como "opcional" en la especificación y efectivamente no se implementó — la expiración se maneja de forma perezosa (`activo` se pone en `false` la primera vez que algo consulta el código después de vencida su ventana), no por un TTL de Mongo.
+
+### 6.1 Colección auxiliar: `attendance_redeem_attempts` (⚠️ no está en la especificación original)
+
+Colección puramente de implementación para mitigar fuerza bruta en el canje de código (`POST /registrations/{id}/check-in-code`) — decisión tomada durante el desarrollo, no especificada en ningún documento original.
+
+```jsonc
+{
+  "_id": ObjectId,
+  "usuario_id": "ObjectId",
+  "evento_id": "ObjectId",
+  "expira_en": "datetime",   // ahora + 60 segundos, al insertar
+  "created_at": "datetime"
+}
+```
+
+Se inserta **un documento por intento fallido** (los aciertos no cuentan). `attendance_service._ensure_not_rate_limited` rechaza un nuevo intento de canje si hay 5 o más documentos para el mismo `(usuario_id, evento_id)` en este momento.
+
+**Índices:**
+- `usuario_id`
+- TTL sobre `expira_en` (`expireAfterSeconds=0`) — Mongo borra el documento automáticamente al pasar la ventana de rate limit; es el único borrado físico permitido junto con `verification_codes`, por ser dato transitorio de seguridad.
+
+**Relaciones:**
+- `usuario_id` → `users._id`
+- `evento_id` → `events._id`
 
 ---
 
@@ -273,6 +312,25 @@ Usado tanto para verificación de correo institucional como recuperación de con
 - `correo`
 - TTL index sobre `expira_en` (borrado automático de códigos vencidos — este es el único caso donde sí se permite borrado físico, por ser dato transitorio de seguridad)
 
+### 8.1 Colección auxiliar: `invalidated_tokens` (⚠️ no está en la especificación original)
+
+Mecanismo de logout para JWT stateless: cada `refresh_token` lleva un `jti` (UUID) único; al hacer `POST /auth/logout` se guarda ese `jti` acá, y `POST /auth/refresh` lo rechaza si aparece en esta colección. No es una entidad de negocio, es un detalle de implementación de la estrategia de autenticación — ver [`architecture.md`](architecture.md) para la justificación de JWT vs. sesiones.
+
+```jsonc
+{
+  "_id": ObjectId,
+  "jti": "string",          // UUID del refresh token invalidado
+  "expira_en": "datetime",  // igual a la expiración original del refresh token
+  "created_at": "datetime"
+}
+```
+
+**Índices:**
+- `jti`
+- TTL sobre `expira_en` (`expireAfterSeconds=0`) — Mongo limpia el registro solo cuando el token ya habría expirado de todos modos, así no crece sin límite.
+
+**Sin relaciones:** no guarda `usuario_id` — el `jti` por sí solo es suficiente para la verificación, no hace falta saber de quién es.
+
 ---
 
 ## 9. Colección: `document_verifications`
@@ -284,7 +342,7 @@ Guarda el histórico de intentos de verificación de identidad (auditoría + pos
   "_id": ObjectId,
   "usuario_id": "ObjectId",
   "tipo_documento": "carnet_universitario | dni",
-  "imagen_url": "string",                  // imagen subida (almacenamiento externo, ver claude.md)
+  "imagen_url": "string",                  // imagen subida (almacenamiento local en esta fase, ver architecture.md)
   "texto_extraido_ocr": "string | null",
   "nombre_detectado": "string | null",
   "porcentaje_similitud": "float | null",  // resultado del fuzzy match contra nombres registrados
@@ -402,6 +460,9 @@ metodo_validacion:     codigo | manual
 
 tipo_notificacion:     recordatorio_evento | cambio_evento | cancelacion_evento | codigo_habilitado |
                        resultado_verificacion | promocion_lista_espera | resena_disponible | otro
+referencia_tipo:       evento | institucion                              # ⚠️ implementación, ver sección 15
+tipo_entidad_reportada: evento | resena | usuario | institucion          # ⚠️ implementación, ver sección 15
+estado_abuse_report:   pendiente | revisado_valido | revisado_invalido   # ⚠️ implementación, ver sección 15
 ```
 
 ---
@@ -409,8 +470,22 @@ tipo_notificacion:     recordatorio_evento | cambio_evento | cancelacion_evento 
 ## 14. Consideraciones técnicas de modelado
 
 1. **Contadores desnormalizados** (`inscritos_actuales`, `en_espera_actual`, `calificacion_promedio`, `total_resenas`) se actualizan de forma atómica (`$inc`, transacciones cortas) en vez de recalcularse con `COUNT` en cada lectura, por rendimiento en mobile.
-2. **Transacciones de MongoDB** (multi-document ACID) se usan puntualmente en operaciones críticas: inscripción con verificación de cupo (evitar overbooking por condición de carrera), y promoción automática desde lista de espera al cancelar alguien.
-3. **Imágenes** (documentos de identidad, logos, banners de eventos) no se guardan en MongoDB; se sube a almacenamiento de objetos (ver `claude.md`) y solo se guarda la URL/key.
-4. **Soft delete:** todas las colecciones "de negocio" (`users`, `institutions`, `events`, `registrations`, `reviews`) usan campo `estado`/`activo` en vez de borrar documentos, para preservar integridad referencial e historial.
+2. **Transacciones de MongoDB** (multi-document ACID) se usan puntualmente en operaciones críticas: inscripción con verificación de cupo (evitar overbooking por condición de carrera), promoción automática desde lista de espera al cancelar alguien, y recalculo de `calificacion_promedio` al crear una reseña.
+3. **Imágenes** (documentos de identidad, logos, banners de eventos) no se guardan en MongoDB; se suben a almacenamiento de objetos y solo se guarda la URL/key — ver [`architecture.md`](architecture.md) para el estado real de este almacenamiento (local en esta fase, no S3/Cloudinary todavía).
+4. **Soft delete:** todas las colecciones "de negocio" (`users`, `registrations`, `reviews`) usan campo `estado`/`activo` en vez de borrar documentos. **Excepción real encontrada:** `institutions` define el campo `estado: activo|eliminado` pero ningún service lo pone en `eliminado` — ver sección 15.
 5. **Auditoría mínima:** cualquier acción sensible (marcar asistencia manual, aprobar institución, revisar documento) guarda quién la ejecutó (`*_por` fields) y cuándo.
-6. **Zona horaria:** todas las fechas se guardan en UTC; la conversión a hora local de la institución/usuario se hace en el cliente.
+6. **Zona horaria:** todas las fechas se guardan en UTC (`backend/app/core/time.py::utcnow`); la conversión a hora local de la institución/usuario se hace en el cliente.
+
+---
+
+## 15. Notas de implementación — discrepancias encontradas vs. el código real
+
+Esta sección documenta explícitamente cada punto donde el modelo de datos implementado (`backend/app/models/`) se desvió de lo especificado más arriba, en vez de dejarlo implícito.
+
+1. **Colecciones auxiliares no documentadas originalmente**, todas de implementación (rate limiting / JWT), no de negocio: `attendance_redeem_attempts` (sección 6.1) e `invalidated_tokens` (sección 8.1).
+2. **Campos derivados agregados durante la implementación**, ambos documentados in-línea en el código con un comentario explicando el porqué: `events.ubicacion_geo` (sección 4) y `registrations.activa` (sección 5).
+3. **Índice único de `registrations` es parcial, no simple** (sección 5) — MongoDB no permite expresar "activa" con los operadores que haría falta (`$ne`) dentro de `partialFilterExpression`.
+4. **`INSTITUTION_DOMAINS` no existe como colección separada.** El diagrama ER original de este documento la mencionaba como una entidad relacionada (`INSTITUTIONS ||--o{ INSTITUTION_DOMAINS`), pero la sección 3 nunca definió esa colección — en el código, `dominios_correo` siempre fue un array embebido dentro de `institutions`. Se corrigió el diagrama de la sección 1 para no referenciar una entidad inexistente.
+5. **`institutions.estado` (soft-delete) nunca se usa.** El campo existe en el modelo (`EstadoActivo.ACTIVO` por defecto) pero ningún endpoint/service lo cambia a `eliminado` — la única acción de baja implementada es `suspend()`, que en realidad modifica `estado_aprobacion` (no `estado`). "Eliminar institución" de [`product/product.md`](../product/product.md) CU-33 no está implementado.
+6. **Enums de implementación no centralizados originalmente en la sección 13** (`ReferenciaTipo`, `TipoEntidadReportada`, `EstadoAbuseReport`) — existían como valores de string inline en las secciones 10 y 12, ahora agregados también como líneas propias en la sección 13 para que quede un solo lugar de referencia.
+7. **`notifications.tipo` tiene dos valores nunca emitidos:** `recordatorio_evento` y `resena_disponible` están en el enum pero ningún service los dispara (no hay scheduler/cron en el proyecto) — ver [`product/business-rules.md`](../product/business-rules.md) regla #11.

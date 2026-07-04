@@ -1,7 +1,9 @@
-# DESIGN.md — Sistema de diseño visual — UniEventos
+# Sistema de diseño visual — UniEventos
 
-> Este documento traduce la referencia visual proporcionada (estilo oscuro/coral tipo app de eventos "nightlife") al lenguaje de diseño de **UniEventos**, aplicado a las pantallas ya definidas en `product.md` (sección 6). Es la fuente de verdad para look & feel; `product.md` sigue siendo la fuente de verdad funcional.
-> Debe leerse junto con `CLAUDE.md` (stack: React Native + Expo) — los tokens de aquí se implementan como theme (`theme.ts` / `tailwind.config` si se usa NativeWind).
+> [← Volver al índice de documentación](../README.md)
+
+> Este documento traduce la referencia visual proporcionada (estilo oscuro/coral tipo app de eventos "nightlife") al lenguaje de diseño de **UniEventos**, aplicado a las pantallas ya definidas en [`product.md`](../product/product.md) (sección 6). Es la fuente de verdad para look & feel; `product.md` sigue siendo la fuente de verdad funcional.
+> Debe leerse junto con [`CLAUDE.md`](../../CLAUDE.md) (stack: React Native + Expo) — los tokens de aquí se implementan como theme, y ya están reflejados en `mobile/theme/tokens.ts`.
 
 ---
 
@@ -67,7 +69,7 @@ A diferencia de un dark-mode/light-mode que el usuario activa, aquí el tema dep
 --color-info:    #3B82F6;   /* virtual / enlaces */
 ```
 
-### 3.5 Badges de estado (mapeo directo a `database.md`)
+### 3.5 Badges de estado (mapeo directo a [`database.md`](../architecture/database.md))
 | Badge visual | Estado del sistema | Color |
 |---|---|---|
 | `PREMIUM` / `DESTACADO` | evento promovido (futuro) | accent-500 sólido, texto blanco |
@@ -191,7 +193,7 @@ Para el Home del estudiante se reutiliza el patrón de la 1ª pantalla ("Hey rea
 
 ---
 
-## 8. Mapeo pantalla por pantalla (referencia → `product.md` §6)
+## 8. Mapeo pantalla por pantalla (referencia → [`product.md`](../product/product.md) §6)
 
 | Pantalla en `product.md` | Tema | Patrón de referencia aplicado |
 |---|---|---|
@@ -282,8 +284,4 @@ export const typography = {
   button: { fontFamily: 'Inter_600SemiBold', fontSize: 15, lineHeight: 20 },
 };
 ```
-asdsdasdsasadsasdasd12dsaasdsdasd65asdssdasdsagg
-kasdasdsadsadsasdadsadsdssads4466fssssasdasasdas
-
-
-> Claude Code debe crear este archivo real en `mobile/theme/tokens.ts` durante el setup de Fase 0/4 de `roadmap.md`, y consumirlo desde todos los componentes en vez de hardcodear colores/tamaños.
+> **Estado real:** estos tokens ya están implementados en `mobile/theme/tokens.ts` (desde la Fase 4/`../roadmap.md`) y son consumidos por todas las pantallas reales del proyecto — no queda ninguna pantalla usando colores/tamaños hardcodeados fuera de este archivo (verificado en la revisión de la Fase 12).

@@ -60,7 +60,7 @@ async def _migrate_legacy_institution(client: AsyncIOMotorClient, db_name: str) 
         {"dominios_correo": SEED_DOMAIN, "tipo_institucion": {"$exists": False}}
     )
     if legacy_doc is None:
-        return  # ya migrada, o no existe todavía (la crea _seed_institution).
+        return  # ya migrada, o no existe todavía (la crea _seed_institution) asdsad.
 
     users = client[db_name]["users"]
     admin_doc = await users.find_one({"correo": INSTITUTION_ADMIN_CORREO})
