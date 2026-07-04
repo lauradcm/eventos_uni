@@ -39,8 +39,11 @@ async def init_db() -> None:
     from beanie import init_beanie
 
     from app.models.document_verification import DocumentVerification
+    from app.models.event import Event
     from app.models.institution import Institution
     from app.models.invalidated_token import InvalidatedToken
+    from app.models.payment_simulated import PaymentSimulated
+    from app.models.registration import Registration
     from app.models.user import User
     from app.models.verification_code import VerificationCode
 
@@ -53,6 +56,9 @@ async def init_db() -> None:
             Institution,
             InvalidatedToken,
             DocumentVerification,
+            Event,
+            Registration,
+            PaymentSimulated,
         ],
     )
 

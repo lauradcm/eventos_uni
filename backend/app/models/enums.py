@@ -74,3 +74,66 @@ class ResultadoVerificacion(StrEnum):
     PENDIENTE_REVISION = "pendiente_revision"
     APROBADO_MANUAL = "aprobado_manual"
     RECHAZADO_MANUAL = "rechazado_manual"
+
+
+class CategoriaEvento(StrEnum):
+    CONFERENCIA = "conferencia"
+    SEMINARIO = "seminario"
+    TALLER = "taller"
+    HACKATHON = "hackathon"
+    REUNION_RAMA_ESTUDIANTIL = "reunion_rama_estudiantil"
+    EVENTO_INTERUNIVERSITARIO = "evento_interuniversitario"
+    OTRO = "otro"
+
+
+class Modalidad(StrEnum):
+    PRESENCIAL = "presencial"
+    VIRTUAL = "virtual"
+    HIBRIDO = "hibrido"
+
+
+class Visibilidad(StrEnum):
+    PUBLICO = "publico"
+    PRIVADO = "privado"
+
+
+class EstadoEvento(StrEnum):
+    BORRADOR = "borrador"
+    PUBLICADO = "publicado"
+    EN_CURSO = "en_curso"
+    FINALIZADO = "finalizado"
+    CANCELADO = "cancelado"
+
+
+class TipoCampoFormulario(StrEnum):
+    TEXTO = "texto"
+    NUMERO = "numero"
+    SELECCION = "seleccion"
+
+
+class EstadoInscripcion(StrEnum):
+    CONFIRMADO = "confirmado"
+    EN_ESPERA = "en_espera"
+    CANCELADO = "cancelado"
+
+
+class EstadoAsistencia(StrEnum):
+    PENDIENTE = "pendiente"
+    ASISTIO = "asistio"
+    NO_ASISTIO = "no_asistio"
+    CANCELADO = "cancelado"
+
+
+class MetodoValidacion(StrEnum):
+    CODIGO = "codigo"
+    MANUAL = "manual"
+
+
+class EstadoPagoSimulado(StrEnum):
+    PAGADO_SIMULADO = "pagado_simulado"
+    FALLIDO_SIMULADO = "fallido_simulado"
+
+
+class MetodoSimulado(StrEnum):
+    TARJETA_SIMULADA = "tarjeta_simulada"
+    BILLETERA_SIMULADA = "billetera_simulada"

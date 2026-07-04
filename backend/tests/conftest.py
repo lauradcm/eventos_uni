@@ -7,9 +7,21 @@ from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password
 from app.main import app
 from app.models.document_verification import DocumentVerification
-from app.models.enums import EstadoAprobacion, Rol, TipoInstitucion, TipoUsuario
+from app.models.enums import (
+    CategoriaEvento,
+    EstadoAprobacion,
+    EstadoEvento,
+    Modalidad,
+    Rol,
+    TipoInstitucion,
+    TipoUsuario,
+    Visibilidad,
+)
+from app.models.event import Event
 from app.models.institution import Institution
 from app.models.invalidated_token import InvalidatedToken
+from app.models.payment_simulated import PaymentSimulated
+from app.models.registration import Registration
 from app.models.user import User
 from app.models.verification_code import VerificationCode
 
@@ -40,6 +52,9 @@ async def _test_db():
             Institution,
             InvalidatedToken,
             DocumentVerification,
+            Event,
+            Registration,
+            PaymentSimulated,
         ],
     )
     yield
@@ -55,6 +70,9 @@ async def _clean_collections():
     await Institution.find_all().delete()
     await InvalidatedToken.find_all().delete()
     await DocumentVerification.find_all().delete()
+    await Event.find_all().delete()
+    await Registration.find_all().delete()
+    await PaymentSimulated.find_all().delete()
 
 
 @pytest.fixture
@@ -98,6 +116,26 @@ async def estudiante_test(institucion_test: Institution) -> User:
         rol=Rol.ESTUDIANTE,
         institucion_id=institucion_test.id,
         correo_verificado=True,
+    ).insert()
+
+
+@pytest.fixture
+async def evento_test(institucion_test: Institution, admin_institucion_test: User) -> Event:
+    from datetime import timedelta
+
+    from app.core.time import utcnow
+
+    return await Event(
+        institucion_id=institucion_test.id,
+        creado_por=admin_institucion_test.id,
+        titulo="Evento de prueba",
+        descripcion="Un evento para tests.",
+        categoria=CategoriaEvento.CONFERENCIA,
+        modalidad=Modalidad.VIRTUAL,
+        fecha_hora_inicio=utcnow() + timedelta(days=1),
+        fecha_hora_fin=utcnow() + timedelta(days=1, hours=2),
+        visibilidad=Visibilidad.PUBLICO,
+        estado=EstadoEvento.PUBLICADO,
     ).insert()
 
 

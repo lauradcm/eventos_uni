@@ -32,6 +32,19 @@ import type {
   RejectVerificationPayload,
   TipoDocumento,
 } from '../types/documentVerification';
+import type {
+  CancelEventPayload,
+  CreateEventPayload,
+  EventMapItem,
+  EventPublic,
+  ListEventsFilters,
+  UpdateEventPayload,
+} from '../types/event';
+import type {
+  CreateRegistrationPayload,
+  RegistrationPublic,
+  SimulatePaymentPayload,
+} from '../types/registration';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1';
 
@@ -339,6 +352,124 @@ export function rejectVerification(
 ): Promise<DocumentVerificationPublic> {
   return apiFetch<DocumentVerificationPublic>(`/verification/${verificationId}/reject`, {
     method: 'PATCH',
+    body: payload,
+    accessToken,
+  });
+}
+
+function buildQuery(params: Record<string, string | number | boolean | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) search.set(key, String(value));
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export function createEvent(
+  payload: CreateEventPayload,
+  accessToken: string
+): Promise<EventPublic> {
+  return apiFetch<EventPublic>('/events', { body: payload, accessToken });
+}
+
+export function listEvents(
+  filters: ListEventsFilters,
+  accessToken: string
+): Promise<EventPublic[]> {
+  return apiFetch<EventPublic[]>(`/events${buildQuery(filters)}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function listEventsMap(
+  filters: { ciudad?: string },
+  accessToken: string
+): Promise<EventMapItem[]> {
+  return apiFetch<EventMapItem[]>(`/events/map${buildQuery(filters)}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function getEvent(eventId: string, accessToken: string): Promise<EventPublic> {
+  return apiFetch<EventPublic>(`/events/${eventId}`, { method: 'GET', accessToken });
+}
+
+export function updateEvent(
+  eventId: string,
+  payload: UpdateEventPayload,
+  accessToken: string
+): Promise<EventPublic> {
+  return apiFetch<EventPublic>(`/events/${eventId}`, {
+    method: 'PATCH',
+    body: payload,
+    accessToken,
+  });
+}
+
+export function publishEvent(eventId: string, accessToken: string): Promise<EventPublic> {
+  return apiFetch<EventPublic>(`/events/${eventId}/publish`, { method: 'PATCH', accessToken });
+}
+
+export function cancelEvent(
+  eventId: string,
+  payload: CancelEventPayload,
+  accessToken: string
+): Promise<EventPublic> {
+  return apiFetch<EventPublic>(`/events/${eventId}/cancel`, {
+    method: 'PATCH',
+    body: payload,
+    accessToken,
+  });
+}
+
+export function duplicateEvent(eventId: string, accessToken: string): Promise<EventPublic> {
+  return apiFetch<EventPublic>(`/events/${eventId}/duplicate`, { accessToken });
+}
+
+export function getAgenda(
+  estado: string | undefined,
+  accessToken: string
+): Promise<EventPublic[]> {
+  return apiFetch<EventPublic[]>(`/events/mine/agenda${buildQuery({ estado })}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function registerToEvent(
+  eventId: string,
+  payload: CreateRegistrationPayload,
+  accessToken: string
+): Promise<RegistrationPublic> {
+  return apiFetch<RegistrationPublic>(`/events/${eventId}/register`, {
+    body: payload,
+    accessToken,
+  });
+}
+
+export function listMyRegistrations(accessToken: string): Promise<RegistrationPublic[]> {
+  return apiFetch<RegistrationPublic[]>('/registrations/me', { method: 'GET', accessToken });
+}
+
+export function cancelRegistration(
+  registrationId: string,
+  accessToken: string
+): Promise<RegistrationPublic> {
+  return apiFetch<RegistrationPublic>(`/registrations/${registrationId}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}
+
+export function simulatePayment(
+  registrationId: string,
+  payload: SimulatePaymentPayload,
+  accessToken: string
+): Promise<RegistrationPublic> {
+  return apiFetch<RegistrationPublic>(`/registrations/${registrationId}/simulate-payment`, {
     body: payload,
     accessToken,
   });
