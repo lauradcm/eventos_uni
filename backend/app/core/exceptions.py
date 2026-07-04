@@ -6,6 +6,7 @@ api.md "Notas transversales": `{ "detail": "mensaje", "code": "ERROR_CODE" }`.
 """
 
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -51,4 +52,20 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content={"detail": exc.detail, "code": exc.code},
+        )
+
+    # Pydantic/FastAPI devuelve por defecto {"detail": [{"loc":..., "msg":...}]}
+    # para 422 (body/query inválidos) — no calza con el formato estándar de
+    # api.md {"detail": "mensaje", "code": "ERROR_CODE"}. Se homogeniza acá
+    # para que TODOS los errores (de negocio y de validación) tengan la misma
+    # forma de respuesta.
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        errors = exc.errors()
+        detail = errors[0]["msg"] if errors else "Error de validación."
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": detail, "code": "VALIDATION_ERROR"},
         )

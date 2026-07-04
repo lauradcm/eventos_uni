@@ -7,10 +7,19 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { usePushRegistration } from '../hooks/usePushRegistration';
+import { useUnreadNotificationsBadge } from '../hooks/useUnreadNotificationsBadge';
+
 // Evita que la splash screen se oculte antes de cargar las fuentes (Sora + Inter, ver DESIGN.md).
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+function RootNavigator() {
+  usePushRegistration();
+  useUnreadNotificationsBadge();
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -33,7 +42,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <RootNavigator />
     </QueryClientProvider>
   );
 }

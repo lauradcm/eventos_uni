@@ -4,7 +4,9 @@ import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
+import { InstitutionHeader } from '../../components/navigation/InstitutionHeader';
 import { Button } from '../../components/ui/Button';
+import { ReportButton } from '../../components/ui/ReportButton';
 import { Text } from '../../components/ui/Text';
 import { TextField } from '../../components/ui/TextField';
 import { ApiError, createUser, listUsers, suspendUser } from '../../services/api';
@@ -69,6 +71,9 @@ function UserRow({ user, onSuspended }: { user: UserPublic; onSuspended: () => v
           {error}
         </Text>
       ) : null}
+      <View style={{ marginTop: spacing[2] }}>
+        <ReportButton tipoEntidad="usuario" entidadId={user.id} />
+      </View>
     </View>
   );
 }
@@ -122,10 +127,12 @@ export default function InstitutionUsersScreen() {
   };
 
   return (
+    <View style={styles.flex}>
+    <InstitutionHeader title="Usuarios" />
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <View style={styles.headerRow}>
         <Text variant="h1" style={styles.appText}>
-          Usuarios
+          Alta manual y filtros
         </Text>
         <Pressable onPress={() => setShowForm((v) => !v)} style={styles.fab}>
           <Plus size={20} color="#FFFFFF" />
@@ -269,6 +276,7 @@ export default function InstitutionUsersScreen() {
         </Text>
       ) : null}
     </ScrollView>
+    </View>
   );
 }
 

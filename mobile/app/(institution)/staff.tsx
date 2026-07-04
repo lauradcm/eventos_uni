@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
+import { InstitutionHeader } from '../../components/navigation/InstitutionHeader';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { TextField } from '../../components/ui/TextField';
@@ -167,10 +168,12 @@ export default function StaffScreen() {
   };
 
   return (
+    <View style={styles.flex}>
+    <InstitutionHeader title="Staff" />
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <View style={styles.headerRow}>
         <Text variant="h1" style={styles.appText}>
-          Staff
+          Alta y permisos
         </Text>
         <Pressable onPress={() => setShowForm((v) => !v)} style={styles.fab}>
           <Plus size={20} color="#FFFFFF" />
@@ -271,6 +274,7 @@ export default function StaffScreen() {
         </Text>
       ) : null}
     </ScrollView>
+    </View>
   );
 }
 

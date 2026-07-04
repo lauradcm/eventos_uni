@@ -3,6 +3,7 @@ import { Bell, ChevronRight, ScanLine, User as UserIcon } from 'lucide-react-nat
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
+import { FloatingTabBar } from '../../components/navigation/FloatingTabBar';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { ApiError, deleteAccount, logout as logoutRequest } from '../../services/api';
@@ -80,6 +81,7 @@ export default function ProfileScreen() {
   };
 
   return (
+    <View style={styles.flex}>
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <View style={styles.avatarWrap}>
         <View style={styles.avatar}>
@@ -111,11 +113,16 @@ export default function ProfileScreen() {
             onPress={() => router.push('/(auth)/verify-document')}
           />
         ) : null}
+        <Row
+          icon={<Bell size={20} color={colors.appTextSecondary} />}
+          label="Ver notificaciones"
+          onPress={() => router.push('/notifications')}
+        />
         <View style={styles.row}>
           <View style={styles.rowLeft}>
             <Bell size={20} color={colors.appTextSecondary} />
             <Text variant="body" style={styles.appText}>
-              Notificaciones
+              Notificaciones push
             </Text>
           </View>
           <Switch value={notificationsEnabled} onValueChange={setNotificationsEnabled} />
@@ -143,6 +150,8 @@ export default function ProfileScreen() {
         style={{ marginTop: spacing[3] }}
       />
     </ScrollView>
+    <FloatingTabBar />
+    </View>
   );
 }
 

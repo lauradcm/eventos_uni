@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { FloatingTabBar } from '../../components/navigation/FloatingTabBar';
 import { Text } from '../../components/ui/Text';
 import { useMyRegistrations } from '../../hooks/useMyRegistrations';
 import { colors, radius, spacing } from '../../theme/tokens';
@@ -35,6 +36,7 @@ export default function MyCalendarScreen() {
   }
 
   return (
+    <View style={styles.flex}>
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <Text variant="h1" style={styles.appText}>
         Mi calendario
@@ -78,6 +80,8 @@ export default function MyCalendarScreen() {
         </View>
       ))}
     </ScrollView>
+    <FloatingTabBar />
+    </View>
   );
 }
 

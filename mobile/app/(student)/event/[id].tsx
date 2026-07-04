@@ -1,16 +1,20 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CalendarClock, MapPin, ScanLine, Users } from 'lucide-react-native';
+import { CalendarClock, MapPin, ScanLine, Share2, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
+import { StarRating } from '../../../components/reviews/StarRating';
 import { Button } from '../../../components/ui/Button';
+import { ReportButton } from '../../../components/ui/ReportButton';
 import { Text } from '../../../components/ui/Text';
 import {
   ApiError,
   cancelRegistration,
   getEvent,
   listMyRegistrations,
+  listReviewsForEvent,
   registerToEvent,
 } from '../../../services/api';
 import { useAuthStore } from '../../../store/authStore';
@@ -35,6 +39,12 @@ export default function EventDetailScreen() {
     queryKey: ['registrations', 'me'],
     queryFn: () => listMyRegistrations(accessToken!),
     enabled: !!accessToken,
+  });
+
+  const reviewsQuery = useQuery({
+    queryKey: ['events', id, 'reviews'],
+    queryFn: () => listReviewsForEvent(id!, accessToken!),
+    enabled: !!accessToken && !!id,
   });
 
   const event = eventQuery.data;
@@ -71,6 +81,21 @@ export default function EventDetailScreen() {
     }
   };
 
+  const onShare = async () => {
+    if (!event) return;
+    // CU-13 — deep link real: `(student)` es un grupo invisible en la URL de
+    // expo-router, así que la ruta pública es `/event/{id}` sin el prefijo.
+    const url = Linking.createURL(`/event/${event.id}`);
+    try {
+      await Share.share({
+        message: `Mira este evento en UniEventos: ${event.titulo}\n${url}`,
+        url,
+      });
+    } catch {
+      // el usuario canceló el share sheet — no es un error real.
+    }
+  };
+
   const onCancelar = async () => {
     if (!accessToken || !myRegistration) return;
     setBusy(true);
@@ -101,6 +126,9 @@ export default function EventDetailScreen() {
   return (
     <ScrollView style={styles.flex}>
       <View style={styles.hero}>
+        <Pressable onPress={onShare} style={styles.shareButton} hitSlop={8}>
+          <Share2 size={18} color="#FFFFFF" />
+        </Pressable>
         {event.ubicacion.ciudad ? (
           <Text variant="caption" style={styles.heroTextSecondary}>
             {event.ubicacion.ciudad}
@@ -149,6 +177,9 @@ export default function EventDetailScreen() {
         <Text variant="body" style={[styles.appTextSecondary, { marginTop: spacing[2] }]}>
           {event.descripcion}
         </Text>
+        <View style={{ marginTop: spacing[3] }}>
+          <ReportButton tipoEntidad="evento" entidadId={event.id} />
+        </View>
 
         {actionError ? (
           <Text variant="body" style={{ color: colors.danger, marginTop: spacing[4] }}>
@@ -202,6 +233,34 @@ export default function EventDetailScreen() {
             style={{ marginTop: spacing[5] }}
           />
         )}
+
+        <Text variant="h2" style={[styles.appText, { marginTop: spacing[6] }]}>
+          Reseñas
+          {event.total_resenas > 0
+            ? ` · ${event.calificacion_promedio.toFixed(1)} (${event.total_resenas})`
+            : ''}
+        </Text>
+        {reviewsQuery.data?.items.length === 0 ? (
+          <Text variant="body" style={[styles.appTextSecondary, { marginTop: spacing[2] }]}>
+            Todavía no hay reseñas para este evento.
+          </Text>
+        ) : null}
+        {(reviewsQuery.data?.items ?? []).map((review) => (
+          <View key={review.id} style={styles.reviewCard}>
+            <StarRating value={review.calificacion} size={16} />
+            <Text variant="bodyStrong" style={[styles.appText, { marginTop: spacing[1] }]}>
+              {review.usuario_nombres} {review.usuario_apellidos}
+            </Text>
+            {review.comentario ? (
+              <Text variant="body" style={styles.appTextSecondary}>
+                {review.comentario}
+              </Text>
+            ) : null}
+            <View style={{ marginTop: spacing[2] }}>
+              <ReportButton tipoEntidad="resena" entidadId={review.id} />
+            </View>
+          </View>
+        ))}
       </View>
     </ScrollView>
   );
@@ -222,6 +281,18 @@ const styles = StyleSheet.create({
     paddingTop: spacing[7],
     paddingBottom: spacing[6],
     minHeight: 160,
+  },
+  shareButton: {
+    position: 'absolute',
+    top: spacing[7],
+    right: spacing[5],
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
   },
   heroTextPrimary: {
     color: colors.heroTextPrimary,
@@ -249,5 +320,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing[2],
     marginTop: spacing[2],
+  },
+  reviewCard: {
+    borderTopWidth: 1,
+    borderTopColor: colors.appBorder,
+    paddingTop: spacing[3],
+    marginTop: spacing[3],
   },
 });

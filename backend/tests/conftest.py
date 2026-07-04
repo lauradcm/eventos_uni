@@ -6,6 +6,8 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password
 from app.main import app
+from app.models.abuse_report import AbuseReport
+from app.models.attendance_code import AttendanceCode, AttendanceRedeemAttempt
 from app.models.document_verification import DocumentVerification
 from app.models.enums import (
     CategoriaEvento,
@@ -20,8 +22,10 @@ from app.models.enums import (
 from app.models.event import Event
 from app.models.institution import Institution
 from app.models.invalidated_token import InvalidatedToken
+from app.models.notification import Notification
 from app.models.payment_simulated import PaymentSimulated
 from app.models.registration import Registration
+from app.models.review import Review
 from app.models.user import User
 from app.models.verification_code import VerificationCode
 
@@ -55,6 +59,11 @@ async def _test_db():
             Event,
             Registration,
             PaymentSimulated,
+            Review,
+            AttendanceCode,
+            AttendanceRedeemAttempt,
+            Notification,
+            AbuseReport,
         ],
     )
     yield
@@ -73,6 +82,11 @@ async def _clean_collections():
     await Event.find_all().delete()
     await Registration.find_all().delete()
     await PaymentSimulated.find_all().delete()
+    await Review.find_all().delete()
+    await AttendanceCode.find_all().delete()
+    await AttendanceRedeemAttempt.find_all().delete()
+    await Notification.find_all().delete()
+    await AbuseReport.find_all().delete()
 
 
 @pytest.fixture

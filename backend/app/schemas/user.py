@@ -24,6 +24,7 @@ class UserPublic(BaseModel):
     ciclo_o_semestre: str | None
     foto_perfil_url: str | None
     estado_cuenta: EstadoCuenta
+    expo_push_token: str | None
     created_at: datetime
 
     @classmethod
@@ -43,6 +44,7 @@ class UserPublic(BaseModel):
             ciclo_o_semestre=user.ciclo_o_semestre,
             foto_perfil_url=user.foto_perfil_url,
             estado_cuenta=user.estado_cuenta,
+            expo_push_token=user.expo_push_token,
             created_at=user.created_at,
         )
 

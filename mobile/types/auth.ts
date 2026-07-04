@@ -30,6 +30,7 @@ export type UserPublic = {
   ciclo_o_semestre: string | null;
   foto_perfil_url: string | null;
   estado_cuenta: EstadoCuenta;
+  expo_push_token: string | null;
   created_at: string;
 };
 

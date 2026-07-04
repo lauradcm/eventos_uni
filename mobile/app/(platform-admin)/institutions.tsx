@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { PlatformAdminTabs } from '../../components/navigation/PlatformAdminTabs';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { TextField } from '../../components/ui/TextField';
@@ -133,6 +134,8 @@ export default function InstitutionsAdminScreen() {
   }, [load]);
 
   return (
+    <View style={styles.flex}>
+    <PlatformAdminTabs />
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <Text variant="h1" style={styles.appText}>
         Instituciones pendientes
@@ -154,6 +157,7 @@ export default function InstitutionsAdminScreen() {
         <PendingInstitutionCard key={institution.id} institution={institution} onResolved={load} />
       ))}
     </ScrollView>
+    </View>
   );
 }
 
@@ -164,7 +168,6 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: spacing[5],
-    paddingTop: spacing[7],
     paddingBottom: spacing[7],
   },
   appText: {

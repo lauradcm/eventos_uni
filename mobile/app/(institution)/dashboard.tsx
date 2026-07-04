@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { InstitutionHeader } from '../../components/navigation/InstitutionHeader';
 import { Text } from '../../components/ui/Text';
 import { getAgenda } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
@@ -33,70 +34,68 @@ export default function DashboardScreen() {
   const events = data ?? [];
 
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
-      <View style={styles.headerRow}>
-        <Text variant="h1" style={styles.appText}>
-          Agenda institucional
-        </Text>
-        <Pressable
-          onPress={() => router.push('/(institution)/events/create')}
-          style={styles.fab}
-        >
-          <Plus size={20} color="#FFFFFF" />
-        </Pressable>
-      </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.tabsRow}>
-          {TABS.map((option) => {
-            const active = tab === option.value;
-            return (
-              <Pressable
-                key={option.label}
-                onPress={() => setTab(option.value)}
-                style={styles.tab}
-              >
-                <Text
-                  variant="body"
-                  style={active ? styles.tabActiveText : styles.tabText}
+    <View style={styles.flex}>
+      <InstitutionHeader title="Agenda institucional" />
+      <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={styles.tabsRow}>
+            {TABS.map((option) => {
+              const active = tab === option.value;
+              return (
+                <Pressable
+                  key={option.label}
+                  onPress={() => setTab(option.value)}
+                  style={styles.tab}
                 >
-                  {option.label}
-                </Text>
-                {active ? <View style={styles.tabUnderline} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
+                  <Text
+                    variant="body"
+                    style={active ? styles.tabActiveText : styles.tabText}
+                  >
+                    {option.label}
+                  </Text>
+                  {active ? <View style={styles.tabUnderline} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        {isLoading ? (
+          <Text variant="body" style={styles.appTextSecondary}>
+            Cargando...
+          </Text>
+        ) : null}
+        {!isLoading && events.length === 0 ? (
+          <Text variant="body" style={[styles.appTextSecondary, { marginTop: spacing[5] }]}>
+            No hay eventos en este filtro.
+          </Text>
+        ) : null}
+
+        {events.map((event) => (
+          <Pressable
+            key={event.id}
+            style={styles.card}
+            onPress={() => router.push(`/(institution)/events/${event.id}`)}
+          >
+            <Text variant="h2" style={styles.appText}>
+              {event.titulo}
+            </Text>
+            <Text variant="caption" style={styles.appTextSecondary}>
+              {event.estado} · {new Date(event.fecha_hora_inicio).toLocaleDateString('es-PE')} ·{' '}
+              {event.inscritos_actuales}
+              {event.cupo_maximo !== null ? `/${event.cupo_maximo}` : ''} inscritos
+            </Text>
+          </Pressable>
+        ))}
       </ScrollView>
 
-      {isLoading ? (
-        <Text variant="body" style={styles.appTextSecondary}>
-          Cargando...
-        </Text>
-      ) : null}
-      {!isLoading && events.length === 0 ? (
-        <Text variant="body" style={[styles.appTextSecondary, { marginTop: spacing[5] }]}>
-          No hay eventos en este filtro.
-        </Text>
-      ) : null}
-
-      {events.map((event) => (
-        <Pressable
-          key={event.id}
-          style={styles.card}
-          onPress={() => router.push(`/(institution)/events/${event.id}`)}
-        >
-          <Text variant="h2" style={styles.appText}>
-            {event.titulo}
-          </Text>
-          <Text variant="caption" style={styles.appTextSecondary}>
-            {event.estado} · {new Date(event.fecha_hora_inicio).toLocaleDateString('es-PE')} ·{' '}
-            {event.inscritos_actuales}
-            {event.cupo_maximo !== null ? `/${event.cupo_maximo}` : ''} inscritos
-          </Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+      <Pressable
+        onPress={() => router.push('/(institution)/events/create')}
+        style={styles.fab}
+      >
+        <Plus size={24} color="#FFFFFF" />
+      </Pressable>
+    </View>
   );
 }
 
@@ -107,22 +106,23 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: spacing[5],
-    paddingTop: spacing[7],
     paddingBottom: spacing[7],
   },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing[4],
-  },
   fab: {
-    width: 44,
-    height: 44,
+    position: 'absolute',
+    right: spacing[5],
+    bottom: spacing[6],
+    width: 56,
+    height: 56,
     borderRadius: radius.pill,
     backgroundColor: colors.accent500,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 8,
+    elevation: 6,
   },
   appText: {
     color: colors.appTextPrimary,

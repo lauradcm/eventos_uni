@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { InstitutionHeader } from '../../components/navigation/InstitutionHeader';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { TextField } from '../../components/ui/TextField';
@@ -145,6 +146,8 @@ export default function VerificationQueueScreen() {
   }, [load]);
 
   return (
+    <View style={styles.flex}>
+    <InstitutionHeader title="Cola de verificación" />
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <Text variant="h1" style={styles.appText}>
         Cola de verificación
@@ -166,6 +169,7 @@ export default function VerificationQueueScreen() {
         <PendingCard key={item.id} item={item} onResolved={load} />
       ))}
     </ScrollView>
+    </View>
   );
 }
 

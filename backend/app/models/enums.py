@@ -137,3 +137,38 @@ class EstadoPagoSimulado(StrEnum):
 class MetodoSimulado(StrEnum):
     TARJETA_SIMULADA = "tarjeta_simulada"
     BILLETERA_SIMULADA = "billetera_simulada"
+
+
+class EstadoResena(StrEnum):
+    ACTIVO = "activo"
+    OCULTO_POR_MODERACION = "oculto_por_moderacion"
+    ELIMINADO = "eliminado"
+
+
+class TipoNotificacion(StrEnum):
+    RECORDATORIO_EVENTO = "recordatorio_evento"
+    CAMBIO_EVENTO = "cambio_evento"
+    CANCELACION_EVENTO = "cancelacion_evento"
+    CODIGO_HABILITADO = "codigo_habilitado"
+    RESULTADO_VERIFICACION = "resultado_verificacion"
+    PROMOCION_LISTA_ESPERA = "promocion_lista_espera"
+    RESENA_DISPONIBLE = "resena_disponible"
+    OTRO = "otro"
+
+
+class ReferenciaTipo(StrEnum):
+    EVENTO = "evento"
+    INSTITUCION = "institucion"
+
+
+class TipoEntidadReportada(StrEnum):
+    EVENTO = "evento"
+    RESENA = "resena"
+    USUARIO = "usuario"
+    INSTITUCION = "institucion"
+
+
+class EstadoAbuseReport(StrEnum):
+    PENDIENTE = "pendiente"
+    REVISADO_VALIDO = "revisado_valido"
+    REVISADO_INVALIDO = "revisado_invalido"

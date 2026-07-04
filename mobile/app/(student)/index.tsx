@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { EventCard } from '../../components/events/EventCard';
+import { FloatingTabBar } from '../../components/navigation/FloatingTabBar';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { TextField } from '../../components/ui/TextField';
@@ -125,7 +126,8 @@ export default function StudentHomeScreen() {
   const pagados = events.filter((e) => e.es_pagado).length;
 
   return (
-    <ScrollView style={styles.flex}>
+    <View style={styles.flex}>
+      <ScrollView style={styles.flex}>
       <View style={styles.heroSection}>
         <Text variant="display" style={styles.heroTitle}>
           Hola, {user.nombres}{'\n'}¿listo para tu próximo evento?
@@ -239,7 +241,9 @@ export default function StudentHomeScreen() {
           </Text>
         </Pressable>
       </View>
-    </ScrollView>
+      </ScrollView>
+      <FloatingTabBar />
+    </View>
   );
 }
 

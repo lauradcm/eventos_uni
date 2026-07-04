@@ -93,6 +93,18 @@ export default function EventOrganizerDetailScreen() {
             router.push({ pathname: '/(institution)/events/create', params: { eventId: event.id } })
           }
         />
+        <Button
+          theme="app"
+          title="Código de asistencia"
+          variant="ghost"
+          onPress={() => router.push(`/(institution)/events/${event.id}/attendance-code`)}
+        />
+        <Button
+          theme="app"
+          title="Ver asistentes"
+          variant="ghost"
+          onPress={() => router.push(`/(institution)/events/${event.id}/attendees`)}
+        />
         {event.estado === 'borrador' ? (
           <Button
             theme="app"

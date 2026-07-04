@@ -47,12 +47,15 @@ from app.models.enums import (
     EstadoAsistencia,
     EstadoEvento,
     EstadoInscripcion,
+    ReferenciaTipo,
+    TipoNotificacion,
     Visibilidad,
 )
 from app.models.event import Event
 from app.models.registration import Registration
 from app.models.user import User
 from app.schemas.registration import CreateRegistrationRequest, RegistrationPublic
+from app.services import notification_service
 
 
 async def _get_event_or_404(event_id: str) -> Event:
@@ -168,6 +171,7 @@ async def cancel_registration(current_user: User, registration_id: str) -> Regis
     registrations_col = Registration.get_motor_collection()
     client = events_col.database.client
     was_confirmado = registration.estado_inscripcion == EstadoInscripcion.CONFIRMADO
+    outcome: dict = {}
 
     async def _txn(session):
         now = utcnow()
@@ -206,6 +210,7 @@ async def cancel_registration(current_user: User, registration_id: str) -> Regis
                     {"$inc": {"inscritos_actuales": 1, "en_espera_actual": -1}},
                     session=session,
                 )
+                outcome["promoted_usuario_id"] = promoted["usuario_id"]
         else:
             await events_col.update_one(
                 {"_id": registration.evento_id},
@@ -215,6 +220,19 @@ async def cancel_registration(current_user: User, registration_id: str) -> Regis
 
     async with await client.start_session() as session:
         await session.with_transaction(_txn)
+
+    # Regla #11: notifica FUERA de la transacción (ya confirmada) a quien
+    # fue promovido desde la lista de espera.
+    if "promoted_usuario_id" in outcome:
+        event = await Event.get(registration.evento_id)
+        await notification_service.create_and_send(
+            outcome["promoted_usuario_id"],
+            TipoNotificacion.PROMOCION_LISTA_ESPERA,
+            "Pasaste de lista de espera a confirmado",
+            f"Se liberó un cupo en '{event.titulo}' y quedaste confirmado.",
+            referencia_tipo=ReferenciaTipo.EVENTO,
+            referencia_id=registration.evento_id,
+        )
 
     updated = await Registration.get(registration.id)
     return RegistrationPublic.from_registration(updated)

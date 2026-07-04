@@ -3,6 +3,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
+import { InstitutionHeader } from '../../components/navigation/InstitutionHeader';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { TextField } from '../../components/ui/TextField';
@@ -81,6 +82,8 @@ export default function InstitutionSettingsScreen() {
   };
 
   return (
+    <View style={styles.flex}>
+    <InstitutionHeader title="Configuración" />
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <Text variant="h1" style={styles.appText}>
         {nombre || 'Configuración de institución'}
@@ -162,6 +165,7 @@ export default function InstitutionSettingsScreen() {
         />
       </View>
     </ScrollView>
+    </View>
   );
 }
 

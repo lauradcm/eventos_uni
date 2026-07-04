@@ -45,6 +45,27 @@ import type {
   RegistrationPublic,
   SimulatePaymentPayload,
 } from '../types/registration';
+import type {
+  ActivateAttendanceCodePayload,
+  AttendanceCodePublic,
+  AttendeePublic,
+  AttendeeTab,
+  MarkAttendancePayload,
+  RedeemAttendanceCodePayload,
+} from '../types/attendance';
+import type {
+  CreateReviewPayload,
+  PaginatedReviews,
+  ReviewPublic,
+  UpdateReviewPayload,
+} from '../types/review';
+import type { NotificationPublic, PaginatedNotifications } from '../types/notification';
+import type {
+  AbuseReportPublic,
+  CreateAbuseReportPayload,
+  EventReport,
+  PlatformMetrics,
+} from '../types/report';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1';
 
@@ -471,6 +492,164 @@ export function simulatePayment(
 ): Promise<RegistrationPublic> {
   return apiFetch<RegistrationPublic>(`/registrations/${registrationId}/simulate-payment`, {
     body: payload,
+    accessToken,
+  });
+}
+
+export function activateAttendanceCode(
+  eventId: string,
+  payload: ActivateAttendanceCodePayload,
+  accessToken: string
+): Promise<AttendanceCodePublic> {
+  return apiFetch<AttendanceCodePublic>(`/events/${eventId}/attendance-code/activate`, {
+    body: payload,
+    accessToken,
+  });
+}
+
+export function deactivateAttendanceCode(
+  eventId: string,
+  accessToken: string
+): Promise<AttendanceCodePublic> {
+  return apiFetch<AttendanceCodePublic>(`/events/${eventId}/attendance-code/deactivate`, {
+    method: 'PATCH',
+    accessToken,
+  });
+}
+
+export function getCurrentAttendanceCode(
+  eventId: string,
+  accessToken: string
+): Promise<AttendanceCodePublic> {
+  return apiFetch<AttendanceCodePublic>(`/events/${eventId}/attendance-code/current`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function checkInWithCode(
+  registrationId: string,
+  payload: RedeemAttendanceCodePayload,
+  accessToken: string
+): Promise<RegistrationPublic> {
+  return apiFetch<RegistrationPublic>(`/registrations/${registrationId}/check-in-code`, {
+    body: payload,
+    accessToken,
+  });
+}
+
+export function markAttendance(
+  registrationId: string,
+  payload: MarkAttendancePayload,
+  accessToken: string
+): Promise<RegistrationPublic> {
+  return apiFetch<RegistrationPublic>(`/registrations/${registrationId}/mark-attendance`, {
+    method: 'PATCH',
+    body: payload,
+    accessToken,
+  });
+}
+
+export function listAttendees(
+  eventId: string,
+  tab: AttendeeTab | undefined,
+  accessToken: string
+): Promise<AttendeePublic[]> {
+  const qs = tab && tab !== 'todos' ? `?tab=${tab}` : '';
+  return apiFetch<AttendeePublic[]>(`/events/${eventId}/attendees${qs}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function createReview(
+  eventId: string,
+  payload: CreateReviewPayload,
+  accessToken: string
+): Promise<ReviewPublic> {
+  return apiFetch<ReviewPublic>(`/events/${eventId}/reviews`, { body: payload, accessToken });
+}
+
+export function listReviewsForEvent(
+  eventId: string,
+  accessToken: string,
+  page = 1,
+  pageSize = 20
+): Promise<PaginatedReviews> {
+  return apiFetch<PaginatedReviews>(
+    `/events/${eventId}/reviews?page=${page}&page_size=${pageSize}`,
+    { method: 'GET', accessToken }
+  );
+}
+
+export function updateReview(
+  reviewId: string,
+  payload: UpdateReviewPayload,
+  accessToken: string
+): Promise<ReviewPublic> {
+  return apiFetch<ReviewPublic>(`/reviews/${reviewId}`, {
+    method: 'PATCH',
+    body: payload,
+    accessToken,
+  });
+}
+
+export function deleteReview(reviewId: string, accessToken: string): Promise<void> {
+  return apiFetch<void>(`/reviews/${reviewId}`, { method: 'DELETE', accessToken });
+}
+
+export function listMyNotifications(
+  accessToken: string,
+  page = 1,
+  pageSize = 20
+): Promise<PaginatedNotifications> {
+  return apiFetch<PaginatedNotifications>(
+    `/notifications/me?page=${page}&page_size=${pageSize}`,
+    { method: 'GET', accessToken }
+  );
+}
+
+export function markNotificationRead(
+  notificationId: string,
+  accessToken: string
+): Promise<NotificationPublic> {
+  return apiFetch<NotificationPublic>(`/notifications/${notificationId}/read`, {
+    method: 'PATCH',
+    accessToken,
+  });
+}
+
+export function markAllNotificationsRead(accessToken: string): Promise<void> {
+  return apiFetch<void>('/notifications/read-all', { method: 'PATCH', accessToken });
+}
+
+export function getEventReport(eventId: string, accessToken: string): Promise<EventReport> {
+  return apiFetch<EventReport>(`/events/${eventId}/report`, { method: 'GET', accessToken });
+}
+
+export function getPlatformMetrics(accessToken: string): Promise<PlatformMetrics> {
+  return apiFetch<PlatformMetrics>('/platform/metrics', { method: 'GET', accessToken });
+}
+
+export function createAbuseReport(
+  payload: CreateAbuseReportPayload,
+  accessToken: string
+): Promise<AbuseReportPublic> {
+  return apiFetch<AbuseReportPublic>('/abuse-reports', { body: payload, accessToken });
+}
+
+export function listAbuseReports(accessToken: string): Promise<AbuseReportPublic[]> {
+  return apiFetch<AbuseReportPublic[]>('/abuse-reports', { method: 'GET', accessToken });
+}
+
+export function resolveAbuseReport(
+  reportId: string,
+  valido: boolean,
+  accessToken: string
+): Promise<AbuseReportPublic> {
+  return apiFetch<AbuseReportPublic>(`/abuse-reports/${reportId}/resolve`, {
+    method: 'PATCH',
+    body: { valido },
     accessToken,
   });
 }

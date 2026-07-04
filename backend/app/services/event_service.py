@@ -7,8 +7,9 @@ Decisiones no explícitas en las specs:
   editar/publicar/cancelar eventos que ya existían de cuando la institución
   sí estaba aprobada.
 - `cancel_event` cancela todas las inscripciones activas del evento
-  (`estado_inscripcion=cancelado`) y resetea los contadores — "notifica" no
-  se implementa (el módulo de notificaciones es Fase 9, no existe todavía).
+  (`estado_inscripcion=cancelado`), resetea los contadores y notifica a cada
+  inscrito (regla #11). `update_event` notifica también si cambia fecha/hora/
+  ubicación de un evento ya visible (publicado/en_curso).
 - El descubrimiento general (`list_events`/`list_events_map`) solo muestra
   `publicado`/`en_curso` — `borrador`/`finalizado`/`cancelado` no son
   "descubribles"; la agenda institucional (`list_agenda`) sí ve todos los
@@ -21,7 +22,15 @@ from beanie.operators import In
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.core.time import utcnow
-from app.models.enums import CategoriaEvento, EstadoAprobacion, EstadoEvento, Modalidad, Visibilidad
+from app.models.enums import (
+    CategoriaEvento,
+    EstadoAprobacion,
+    EstadoEvento,
+    Modalidad,
+    ReferenciaTipo,
+    TipoNotificacion,
+    Visibilidad,
+)
 from app.models.event import Event
 from app.models.institution import Institution
 from app.models.registration import Registration
@@ -33,6 +42,7 @@ from app.schemas.event import (
     EventPublic,
     UpdateEventRequest,
 )
+from app.services import notification_service
 
 
 def _sync_ubicacion_geo(event: Event) -> None:
@@ -113,6 +123,10 @@ async def update_event(current_user: User, event_id: str, data: UpdateEventReque
     _ensure_owns_event(current_user, event)
 
     updates = data.model_dump(exclude_unset=True)
+    reschedule_fields = {"fecha_hora_inicio", "fecha_hora_fin", "ubicacion"}
+    changed_schedule = bool(reschedule_fields & set(updates.keys()))
+    was_visible = event.estado in (EstadoEvento.PUBLICADO, EstadoEvento.EN_CURSO)
+
     for field, value in updates.items():
         if field == "ubicacion":
             event.ubicacion = data.ubicacion
@@ -126,6 +140,24 @@ async def update_event(current_user: User, event_id: str, data: UpdateEventReque
     _sync_ubicacion_geo(event)
     event.updated_at = utcnow()
     await event.save()
+
+    # Regla #11 (product.md): notifica a los inscritos activos si cambia
+    # fecha/lugar de un evento que ya estaba visible (publicado/en_curso).
+    if changed_schedule and was_visible:
+        registrations = await Registration.find(
+            Registration.evento_id == event.id,
+            Registration.activa == True,  # noqa: E712
+        ).to_list()
+        for registration in registrations:
+            await notification_service.create_and_send(
+                registration.usuario_id,
+                TipoNotificacion.CAMBIO_EVENTO,
+                "Cambió un evento en el que estás inscrito",
+                f"'{event.titulo}' actualizó su fecha, hora o lugar. Revisa los nuevos detalles.",
+                referencia_tipo=ReferenciaTipo.EVENTO,
+                referencia_id=event.id,
+            )
+
     return EventPublic.from_event(event)
 
 
@@ -149,6 +181,11 @@ async def cancel_event(current_user: User, event_id: str, data: CancelEventReque
     if event.estado == EstadoEvento.CANCELADO:
         raise ConflictError("El evento ya está cancelado.")
 
+    affected_registrations = await Registration.find(
+        Registration.evento_id == event.id,
+        Registration.activa == True,  # noqa: E712
+    ).to_list()
+
     await Registration.find(
         Registration.evento_id == event.id,
         Registration.activa == True,  # noqa: E712
@@ -168,6 +205,18 @@ async def cancel_event(current_user: User, event_id: str, data: CancelEventReque
     event.en_espera_actual = 0
     event.updated_at = utcnow()
     await event.save()
+
+    # Regla #11: notifica a todos los que tenían inscripción activa.
+    for registration in affected_registrations:
+        await notification_service.create_and_send(
+            registration.usuario_id,
+            TipoNotificacion.CANCELACION_EVENTO,
+            "Se canceló un evento en el que estabas inscrito",
+            f"'{event.titulo}' fue cancelado. Motivo: {data.motivo}",
+            referencia_tipo=ReferenciaTipo.EVENTO,
+            referencia_id=event.id,
+        )
+
     return EventPublic.from_event(event)
 
 

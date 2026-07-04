@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
+import { FloatingTabBar } from '../../components/navigation/FloatingTabBar';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { listEventsMap } from '../../services/api';
@@ -67,6 +68,7 @@ export default function MapScreen() {
           />
         </View>
       ) : null}
+      <FloatingTabBar />
     </View>
   );
 }

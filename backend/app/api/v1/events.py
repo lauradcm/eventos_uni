@@ -1,9 +1,8 @@
 """Endpoints `/events` — ver api.md sección 4.
 
-`GET /events/{id}/attendees` y `GET /events/{id}/report` de api.md sección 4
-NO están implementados acá a propósito: dependen de asistencia (Fase 7,
-`estado_asistencia`/códigos) y de reportes, ninguno de los cuales existe
-todavía. Se implementan cuando llegue esa fase.
+`GET /events/{id}/attendees` se implementa acá (Fase 7, sección "Asistencia"
+de este mismo router) junto con `/events/{id}/attendance-code/*` (api.md
+sección 6). `GET /events/{id}/report` (Fase 11) también vive acá.
 """
 
 from datetime import datetime
@@ -13,6 +12,11 @@ from fastapi import APIRouter, Depends, Query, status
 from app.dependencies.auth import get_current_user, require_institution_staff
 from app.models.enums import CategoriaEvento, EstadoEvento, Modalidad, PermisoStaff
 from app.models.user import User
+from app.schemas.attendance import (
+    ActivateAttendanceCodeRequest,
+    AttendanceCodePublic,
+    AttendeePublic,
+)
 from app.schemas.event import (
     CancelEventRequest,
     CreateEventRequest,
@@ -21,7 +25,8 @@ from app.schemas.event import (
     UpdateEventRequest,
 )
 from app.schemas.registration import CreateRegistrationRequest, RegistrationPublic
-from app.services import event_service, registration_service
+from app.schemas.report import EventReport
+from app.services import attendance_service, event_service, registration_service, report_service
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -129,3 +134,45 @@ async def register_to_event(
     current_user: User = Depends(get_current_user),
 ) -> RegistrationPublic:
     return await registration_service.register_to_event(current_user, event_id, data)
+
+
+@router.get("/{event_id}/attendees", response_model=list[AttendeePublic])
+async def list_attendees(
+    event_id: str,
+    tab: str | None = Query(default=None),
+    current_user: User = Depends(require_institution_staff(PermisoStaff.GESTIONAR_ASISTENCIA)),
+) -> list[AttendeePublic]:
+    return await attendance_service.list_attendees(current_user, event_id, tab=tab)
+
+
+@router.post("/{event_id}/attendance-code/activate", response_model=AttendanceCodePublic)
+async def activate_attendance_code(
+    event_id: str,
+    data: ActivateAttendanceCodeRequest = ActivateAttendanceCodeRequest(),
+    current_user: User = Depends(require_institution_staff(PermisoStaff.GESTIONAR_ASISTENCIA)),
+) -> AttendanceCodePublic:
+    return await attendance_service.activate_code(current_user, event_id, data)
+
+
+@router.patch("/{event_id}/attendance-code/deactivate", response_model=AttendanceCodePublic)
+async def deactivate_attendance_code(
+    event_id: str,
+    current_user: User = Depends(require_institution_staff(PermisoStaff.GESTIONAR_ASISTENCIA)),
+) -> AttendanceCodePublic:
+    return await attendance_service.deactivate_code(current_user, event_id)
+
+
+@router.get("/{event_id}/attendance-code/current", response_model=AttendanceCodePublic)
+async def get_current_attendance_code(
+    event_id: str,
+    current_user: User = Depends(require_institution_staff(PermisoStaff.GESTIONAR_ASISTENCIA)),
+) -> AttendanceCodePublic:
+    return await attendance_service.get_current_code(current_user, event_id)
+
+
+@router.get("/{event_id}/report", response_model=EventReport)
+async def get_event_report(
+    event_id: str,
+    current_user: User = Depends(require_institution_staff(PermisoStaff.VER_REPORTES)),
+) -> EventReport:
+    return await report_service.get_event_report(current_user, event_id)

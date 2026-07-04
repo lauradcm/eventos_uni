@@ -126,7 +126,7 @@
 
 ## Notas transversales
 
-- **Paginación:** todos los `GET` de listas usan `?page=&page_size=` (o cursor-based si se prefiere para `events`/`notifications` por volumen).
+- **Paginación:** todos los `GET` de listas usan `?page=&page_size=` (o cursor-based si se prefiere para `events`/`notifications` por volumen).a
 - **Errores:** formato estándar `{ "detail": "mensaje", "code": "ERROR_CODE" }`.
 - **Permisos de staff:** los endpoints de institución validan no solo el rol (`admin_institucion`/`staff_institucion`) sino también el arreglo `permisos` del usuario cuando aplica (`crear_eventos`, `gestionar_asistencia`, `ver_reportes`, `gestionar_usuarios`).
 - **Rate limiting sugerido:** `/auth/*` y `/registrations/{id}/check-in-code` (para evitar fuerza bruta del código de asistencia).

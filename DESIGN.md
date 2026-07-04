@@ -5,6 +5,7 @@
 
 ---
 
+
 ## 1. Principios de diseño
 
 1. **Contraste dramático en momentos "hero"**: pantallas de bienvenida y detalle de evento usan fondo oscuro casi negro con una imagen de fondo y degradado hacia un acento coral/rojo — generan sensación de "evento en vivo", energía.

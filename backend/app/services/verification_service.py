@@ -7,7 +7,13 @@ from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.core.storage import save_upload
 from app.core.time import utcnow
 from app.models.document_verification import DocumentVerification
-from app.models.enums import DocumentoVerificado, ResultadoVerificacion, TipoDocumento, TipoUsuario
+from app.models.enums import (
+    DocumentoVerificado,
+    ResultadoVerificacion,
+    TipoDocumento,
+    TipoNotificacion,
+    TipoUsuario,
+)
 from app.models.user import User
 from app.schemas.document_verification import (
     DocumentVerificationPendingItem,
@@ -15,6 +21,7 @@ from app.schemas.document_verification import (
     DocumentVerificationStatusResponse,
     RejectVerificationRequest,
 )
+from app.services import notification_service
 from app.services.document_verification_service import get_document_verification_service
 
 
@@ -51,6 +58,17 @@ async def submit_document(
     )
     current_user.updated_at = utcnow()
     await current_user.save()
+
+    # Regla #11: solo se notifica un resultado definitivo (aprobado
+    # automático); `pendiente_revision` todavía no es un "resultado".
+    if result.aprobado:
+        await notification_service.create_and_send(
+            current_user.id,
+            TipoNotificacion.RESULTADO_VERIFICACION,
+            "Documento verificado",
+            "Tu documento de identidad fue verificado. Ya puedes inscribirte a eventos que lo "
+            "requieran.",
+        )
 
     return DocumentVerificationPublic.from_document(doc)
 
@@ -117,6 +135,14 @@ async def approve(current_user: User, verification_id: str) -> DocumentVerificat
     user.updated_at = utcnow()
     await user.save()
 
+    await notification_service.create_and_send(
+        user.id,
+        TipoNotificacion.RESULTADO_VERIFICACION,
+        "Documento verificado",
+        "Tu documento de identidad fue verificado. Ya puedes inscribirte a eventos que lo "
+        "requieran.",
+    )
+
     return DocumentVerificationPublic.from_document(doc)
 
 
@@ -134,5 +160,12 @@ async def reject(
     user.documento_verificado = DocumentoVerificado.RECHAZADO
     user.updated_at = utcnow()
     await user.save()
+
+    await notification_service.create_and_send(
+        user.id,
+        TipoNotificacion.RESULTADO_VERIFICACION,
+        "Documento rechazado",
+        f"Tu documento de identidad fue rechazado. Motivo: {data.comentario}",
+    )
 
     return DocumentVerificationPublic.from_document(doc)
